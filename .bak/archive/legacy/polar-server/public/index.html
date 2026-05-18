@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Polar Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['DM Sans', 'sans-serif'],
+          serif: ['Playfair Display', 'serif'],
+        },
+        colors: {
+          mint: '#5DCAA5',
+        }
+      }
+    }
+  }
+</script>
+<style>
+  /* ── DARK (default) ── */
+  :root {
+    --bg: #0c0c14;
+    --surface: #13131e;
+    --surface-light: #1a1a28;
+    --border: rgba(255,255,255,0.07);
+    --border-hover: rgba(255,255,255,0.15);
+    --text: #ffffff;
+    --text-dim: rgba(255,255,255,0.5);
+    --text-muted: rgba(255,255,255,0.35);
+    --input-bg: #1a1a28;
+    --gauge-track: #1a1a28;
+    --chart-grid: rgba(255,255,255,0.05);
+    --spinner-track: rgba(255,255,255,0.1);
+    --scrollbar-track: #0c0c14;
+    --scrollbar-thumb: #1a1a28;
+    --error-bg: rgba(239,68,68,0.1);
+    --error-border: rgba(239,68,68,0.3);
+    --error-text: #f87171;
+  }
+
+  /* ── LIGHT ── */
+  html.light {
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --surface-light: #f0f1f5;
+    --border: rgba(0,0,0,0.08);
+    --border-hover: rgba(0,0,0,0.18);
+    --text: #1a1a2e;
+    --text-dim: rgba(0,0,0,0.5);
+    --text-muted: rgba(0,0,0,0.35);
+    --input-bg: #f0f1f5;
+    --gauge-track: #e8e9ef;
+    --chart-grid: rgba(0,0,0,0.06);
+    --spinner-track: rgba(0,0,0,0.1);
+    --scrollbar-track: #f6f7f9;
+    --scrollbar-thumb: #d1d5db;
+    --error-bg: rgba(239,68,68,0.08);
+    --error-border: rgba(239,68,68,0.25);
+    --error-text: #dc2626;
+  }
+
+  html, body { background: var(--bg); color: var(--text); transition: background 0.3s, color 0.3s; }
+
+  .gauge-wrap { position:relative; width:150px; height:80px; overflow:hidden; margin:0 auto 10px; }
+  .gauge-arc { width:150px; height:150px; border-radius:50%; border:12px solid var(--gauge-track); border-bottom-color:transparent; border-right-color:transparent; position:absolute; top:0; transform:rotate(225deg); transition:border-color 0.3s; }
+  .gauge-fill { width:150px; height:150px; border-radius:50%; border:12px solid transparent; border-top-color:#5DCAA5; border-left-color:#5DCAA5; position:absolute; top:0; transform-origin:center; transition:transform 1.2s cubic-bezier(0.34,1.56,0.64,1); }
+  .gauge-num { position:absolute; bottom:0; left:50%; transform:translateX(-50%); font-family:'Playfair Display',serif; font-size:26px; font-weight:700; color:var(--text); }
+
+  .sleep-bar-wrap { width:100%; height:80px; background:var(--surface-light); border-radius:6px; display:flex; flex-direction:column; justify-content:flex-end; overflow:hidden; transition:background 0.3s; }
+  .sleep-bar { width:100%; border-radius:4px 4px 0 0; transition:height 0.8s cubic-bezier(0.34,1.56,0.64,1); }
+
+  @keyframes fadeIn { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes spin { to{transform:rotate(360deg)} }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .fade-in { animation:fadeIn 0.5s ease; }
+  .spinner { width:36px; height:36px; border:3px solid var(--spinner-track); border-top-color:#5DCAA5; border-radius:50%; animation:spin 0.8s linear infinite; }
+  .sync-dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:#5DCAA5; box-shadow:0 0 8px #5DCAA5; animation:pulse 2s infinite; margin-right:6px; }
+
+  ::-webkit-scrollbar { width:6px; }
+  ::-webkit-scrollbar-track { background:var(--scrollbar-track); transition:background 0.3s; }
+  ::-webkit-scrollbar-thumb { background:var(--scrollbar-thumb); border-radius:3px; transition:background 0.3s; }
+
+  input[type="date"]::-webkit-calendar-picker-indicator { filter:invert(0.5); cursor:pointer; }
+  html.light input[type="date"]::-webkit-calendar-picker-indicator { filter:invert(0.3); }
+
+  .theme-btn { width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:all 0.2s; border:1px solid var(--border); background:transparent; color:var(--text-dim); }
+  .theme-btn:hover { border-color:var(--border-hover); color:var(--text); }
+
+  .card-hover { transition:border-color 0.2s, background 0.3s; }
+  .card-hover:hover { border-color:var(--border-hover) !important; }
+
+  .pill-active { background:#5DCAA5 !important; color:#0c0c14 !important; border-color:#5DCAA5 !important; }
+  html.light .pill-active { background:#5DCAA5 !important; color:#0c0c14 !important; border-color:#5DCAA5 !important; }
+</style>
+</head>
+<body class="min-h-screen">
+
+<!-- LOADING -->
+<div id="loading" class="fixed inset-0 z-50 hidden items-center justify-center" style="background:rgba(12,12,20,0.85); backdrop-filter:blur(4px);">
+  <div class="text-center">
+    <div class="spinner mx-auto mb-3.5"></div>
+    <div class="text-xs" style="color:var(--text-muted)">Loading data…</div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="fixed bottom-7 right-7 rounded-xl px-5 py-3.5 text-xs hidden z-[60] max-w-xs" style="background:var(--surface); border:1px solid var(--border); color:var(--text-dim);"></div>
+
+<!-- HEADER -->
+<header class="flex items-center justify-between px-8 lg:px-10 py-5 sticky top-0 z-40" style="background:rgba(12,12,20,0.95); border-bottom:1px solid var(--border); backdrop-filter:blur(16px);">
+  <a href="/" class="flex items-center gap-2.5 no-underline">
+    <svg width="28" height="28" viewBox="0 0 28 28">
+      <rect width="28" height="28" rx="6" fill="#0f0f1a"/>
+      <line x1="3" y1="10" x2="11" y2="10" stroke="#5DCAA5" stroke-width="1.8" stroke-linecap="round" opacity="0.6"/>
+      <line x1="3" y1="14" x2="9" y2="14" stroke="#5DCAA5" stroke-width="1.4" stroke-linecap="round" opacity="0.35"/>
+      <line x1="3" y1="18" x2="10" y2="18" stroke="#5DCAA5" stroke-width="1.1" stroke-linecap="round" opacity="0.18"/>
+      <polyline points="10,18 13,18 16,9 19,27 22,12 25,20 26,16 27,16" fill="none" stroke="#5DCAA5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="16" cy="9" r="2" fill="#5DCAA5"/>
+      <circle cx="25" cy="20" r="2" fill="#1D9E75"/>
+    </svg>
+    <span class="font-serif text-xl font-bold tracking-tight" style="color:var(--text)">polar<span class="text-mint">.</span><span style="opacity:0.35">is</span></span>
+  </a>
+  <div class="flex items-center gap-3">
+    <button class="theme-btn" id="theme-toggle" title="Toggle theme">
+      <svg id="icon-sun" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+      <svg id="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
+    <div class="last-sync hidden" id="sync-label">
+      <span class="sync-dot"></span><span id="sync-time" class="text-[11px] tracking-wide" style="color:var(--text-muted)">SYNCED JUST NOW</span>
+    </div>
+    <button id="refresh-btn" class="hidden text-xs rounded-lg px-3.5 py-1.5 transition-all cursor-pointer bg-transparent" style="color:var(--text-dim); border:1px solid var(--border);" onmouseover="this.style.borderColor='var(--border-hover)';this.style.color='var(--text)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-dim)'" onclick="refreshData()">↺ Refresh</button>
+    <button id="logout-btn" class="hidden text-xs rounded-lg px-3.5 py-1.5 transition-all cursor-pointer bg-transparent" style="color:var(--text-dim); border:1px solid var(--border);" onmouseover="this.style.borderColor='var(--border-hover)';this.style.color='var(--text)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-dim)'" onclick="logout()">Disconnect</button>
+  </div>
+</header>
+
+<!-- SETUP PANEL -->
+<div id="setup-panel" class="max-w-[680px] mx-auto mt-14 px-6">
+  <div class="rounded-2xl p-8 lg:p-10 relative overflow-hidden" style="background:var(--surface); border:1px solid var(--border);">
+    <div class="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-mint to-transparent"></div>
+    <h1 class="font-serif text-[26px] font-bold mb-2 tracking-tight" style="color:var(--text)">Connect your Polar account</h1>
+    <p class="text-[13px] leading-relaxed mb-8" style="color:var(--text-dim)">Paste your Polar access token to view your health data.</p>
+
+    <div class="flex flex-col gap-2 mb-4">
+      <label class="text-[11px] tracking-widest uppercase" style="color:var(--text-muted)">Access Token</label>
+      <div class="flex gap-2.5">
+        <input type="password" id="token-input" placeholder="Paste your Polar access token here..."
+          class="flex-1 rounded-lg px-4 py-3 text-sm outline-none transition-colors"
+          style="background:var(--input-bg); border:1px solid var(--border); color:var(--text);"
+          onfocus="this.style.borderColor='#5DCAA5'" onblur="this.style.borderColor='var(--border)'" />
+        <button onclick="connect()" class="bg-mint text-dark text-sm font-medium px-5 py-3 rounded-full hover:brightness-110 transition-all cursor-pointer">Connect</button>
+      </div>
+    </div>
+
+    <div id="error-msg" class="hidden rounded-lg px-4 py-3 text-xs mt-3" style="background:var(--error-bg); border:1px solid var(--error-border); color:var(--error-text);"></div>
+
+    <div class="mt-6 pt-6 flex items-center justify-between" style="border-top:1px solid var(--border);">
+      <span class="text-xs" style="color:var(--text-muted)">Just want to explore? Try the demo.</span>
+      <button onclick="loadDemo()" class="text-xs rounded-lg px-4 py-2 transition-all cursor-pointer bg-transparent" style="color:var(--text-dim); border:1px solid var(--border); background:var(--surface-light);" onmouseover="this.style.color='var(--text)';this.style.borderColor='var(--border-hover)'" onmouseout="this.style.color='var(--text-dim)';this.style.borderColor='var(--border)'">View Demo</button>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="hidden max-w-[1440px] mx-auto px-6 lg:px-10 py-7 fade-in">
+
+  <!-- Filter Bar -->
+  <div class="flex items-center justify-between mb-6 flex-wrap gap-3">
+    <div class="flex items-center gap-3 flex-wrap">
+      <span class="text-[11px] tracking-widest uppercase" style="color:var(--text-muted)">Period</span>
+      <div class="flex gap-1.5" id="range-pills">
+        <button class="pill px-3.5 py-1.5 rounded-full text-xs transition-all cursor-pointer" style="background:var(--surface); color:var(--text-dim); border:1px solid var(--border);" onmouseover="this.style.borderColor='var(--border-hover)';this.style.color='var(--text)'" onmouseout="if(!this.classList.contains('pill-active')){this.style.borderColor='var(--border)';this.style.color='var(--text-dim)'}" onclick="setRange(7,this)">7d</button>
+        <button class="pill px-3.5 py-1.5 rounded-full text-xs font-medium cursor-pointer pill-active" onclick="setRange(14,this)">14d</button>
+        <button class="pill px-3.5 py-1.5 rounded-full text-xs transition-all cursor-pointer" style="background:var(--surface); color:var(--text-dim); border:1px solid var(--border);" onmouseover="this.style.borderColor='var(--border-hover)';this.style.color='var(--text)'" onmouseout="if(!this.classList.contains('pill-active')){this.style.borderColor='var(--border)';this.style.color='var(--text-dim)'}" onclick="setRange(28,this)">28d</button>
+      </div>
+      <div class="flex items-center gap-2 text-xs" style="color:var(--text-muted)">
+        <span>or</span>
+        <input type="date" id="date-from" onchange="setCustomRange()" class="rounded-md px-2.5 py-1.5 text-xs outline-none" style="background:var(--input-bg); border:1px solid var(--border); color:var(--text);" onfocus="this.style.borderColor='#5DCAA5'" onblur="this.style.borderColor='var(--border)'" />
+        <span>→</span>
+        <input type="date" id="date-to" onchange="setCustomRange()" class="rounded-md px-2.5 py-1.5 text-xs outline-none" style="background:var(--input-bg); border:1px solid var(--border); color:var(--text);" onfocus="this.style.borderColor='#5DCAA5'" onblur="this.style.borderColor='var(--border)'" />
+      </div>
+    </div>
+    <div class="flex items-center gap-2.5 text-xs" style="color:var(--text-dim)">
+      <div id="u-avatar" class="w-7 h-7 rounded-full bg-gradient-to-br from-mint to-[#1D9E75] flex items-center justify-center font-serif text-[13px] font-bold text-dark">P</div>
+      <span id="u-name">Polar User</span>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="flex gap-1 mb-6" style="border-bottom:1px solid var(--border);">
+    <button class="nav-tab active px-4 py-2.5 text-[13px] bg-transparent border-b-2 cursor-pointer transition-all" style="border-color:#5DCAA5; color:#5DCAA5;" onclick="showTab('overview',this)">Overview</button>
+    <button class="nav-tab px-4 py-2.5 text-[13px] bg-transparent border-b-2 border-transparent cursor-pointer transition-all" style="color:var(--text-muted);" onmouseover="this.style.color='var(--text)'" onmouseout="if(!this.classList.contains('active'))this.style.color='var(--text-muted)'" onclick="showTab('heart-rate',this)">Heart Rate</button>
+    <button class="nav-tab px-4 py-2.5 text-[13px] bg-transparent border-b-2 border-transparent cursor-pointer transition-all" style="color:var(--text-muted);" onmouseover="this.style.color='var(--text)'" onmouseout="if(!this.classList.contains('active'))this.style.color='var(--text-muted)'" onclick="showTab('sleep',this)">Sleep</button>
+    <button class="nav-tab px-4 py-2.5 text-[13px] bg-transparent border-b-2 border-transparent cursor-pointer transition-all" style="color:var(--text-muted);" onmouseover="this.style.color='var(--text)'" onmouseout="if(!this.classList.contains('active'))this.style.color='var(--text-muted)'" onclick="showTab('activity',this)">Activity</button>
+    <button class="nav-tab px-4 py-2.5 text-[13px] bg-transparent border-b-2 border-transparent cursor-pointer transition-all" style="color:var(--text-muted);" onmouseover="this.style.color='var(--text)'" onmouseout="if(!this.classList.contains('active'))this.style.color='var(--text-muted)'" onclick="showTab('recovery',this)">Recovery</button>
+  </div>
+
+  <!-- OVERVIEW TAB -->
+  <div id="tab-overview">
+    <div class="text-[10px] tracking-widest uppercase mb-3" style="color:var(--text-muted)">Today at a glance</div>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-5">
+      <div class="rounded-xl p-5 relative overflow-hidden card-hover" style="background:var(--surface); border:1px solid var(--border);">
+        <div class="text-[10px] tracking-widest uppercase mb-2.5" style="color:var(--text-muted)">Resting HR</div>
+        <div class="font-serif text-[28px] font-bold leading-none" style="color:var(--text)" id="s-rhr">–<span class="text-[13px] font-normal ml-1" style="color:var(--text-dim)">bpm</span></div>
+        <div class="text-[11px] mt-2" id="s-rhr-c"></div>
+        <div class="absolute bottom-0 left-0 right-0 h-0.5 bg-[#e8304a]/70"></div>
+      </div>
+      <div class="rounded-xl p-5 relative overflow-hidden card-hover" style="background:var(--surface); border:1px solid var(--border);">
+        <div class="text-[10px] tracking-widest uppercase mb-2.5" style="color:var(--text-muted)">HRV (RMSSD)</div>
+        <div class="font-serif text-[28px] font-bold leading-none" style="color:var(--text)" id="s-hrv">–<span class="text-[13px] font-normal ml-1" style="color:var(--text-dim)">ms</span></div>
+        <div class="text-[11px] mt-2" id="s-hrv-c"></div>
+        <div class="absolute bottom-0 left-0 right-0 h-0.5 bg-mint/70"></div>
+      </div>
+      <div class="rounded-xl p-5 relative overflow-hidden card-hover" style="background:var(--surface); border:1px solid var(--border);">
+        <div class="text-[10px] tracking-widest uppercase mb-2.5" style="color:var(--text-muted)">Steps Today</div>
+        <div class="font-serif text-[28px] font-bold leading-none" style="color:var(--text)" id="s-steps">–</div>
+        <div class="text-[11px] mt-2" id="s-steps-c"></div>
+        <div class="absolute bottom-0 left-0 right-0 h-0.5 bg-[#378ADD]/70"></div>
+      </div>
+      <div class="rounded-xl p-5 relative overflow-hidden card-hover" style="background:var(--surface); border:1px solid var(--border);">
+        <div class="text-[10px] tracking-widest uppercase mb-2.5" style="color:var(--text-muted)">Last Night Sleep</div>
+        <div class="font-serif text-[28px] font-bold leading-none" style="color:var(--text)" id="s-sleep">–<span class="text-[13px] font-normal ml-1" style="color:var(--text-dim)">h</span></div>
+        <div class="text-[11px] mt-2" id="s-sleep-c"></div>
+        <div class="absolute bottom-0 left-0 right-0 h-0.5 bg-[#EF9F27]/70"></div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5 mb-3.5">
+      <div class="lg:col-span-2 rounded-xl p-5" style="background:var(--surface); border:1px solid var(--border);">
+        <div class="flex items-start justify-between mb-4">
+          <div>
+            <div class="font-serif text-sm font-bold" style="color:var(--text)">Resting Heart Rate</div>
+            <div class="text-[11px] mt-0.5" style="color:var(--text-muted)">Daily average across selected period</div>
+          </div>
+          <div class="text-[10px] px-2.5 py-1 rounded-full whitespace-nowrap" style="border:1px solid var(--border); color:var(--text-muted);" id="b-rhr">– bpm avg</div>
+        </div>
+        <div class="h-[200px]"><canvas id="c-rhr"></canvas></div>
+      </div>
+      <div class="rounded-xl p-5" style="background:var(--surface); border:1px solid var(--border);">
+        <div class="flex items-start justify-between mb-4">
+          <div>
+            <div class="font-serif text-sm font-bold" style="color:var(--text)">HRV</div>
+            <div class="text-[11px] mt-0.5" style="color:var(--text-muted)">RMSSD trend</div>
+          </div>
+        </div>
+        <div class="gauge-wrap"><div class="gauge-arc"></div><div class="gauge-fill" id="g-fill"></div><div class="gauge-num" id="g-num">–</div></div>
+        <div class="text-[10px] text-center tracking-wider" style="color:var(--text-muted)">CURRENT HRV (ms)</div>
+        <div class="h-20 mt-3"><canvas id="c-hrv-mini"></canvas></div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+      <div class="rounded-xl p-5" style="background:var(--surface); border:1px solid var(--border);">
+        <div class="flex items-start justify-between mb-4">
+          <div>
+            <div class="font-serif text-sm font-bold" style="color:var(--text)">Daily Steps</div>
+            <div class="text-[11px] mt-0.5" style="color:var(--text-muted)">Goal: 10,000/day</div>
+          </div>
+          <div class="text-[10px] px-2.5 py-1 rounded-full whitespace-nowrap" style="border:1px solid var(--border); color:var(--text-muted);" id="b-steps">– avg</div>
+        </div>
+        <div class="h-[180px]"><canvas id="c-steps"></canvas></div>
+      </div>
+      <div class="rounded-xl p-5" style="background:var(--surface); border:1px solid var(--border);">
+        <div class="flex items-start justify-between mb-4">
+          <div>
+            <div class="font-serif text-sm font-bold" style="color:var(--text)">Sleep Duration</div>
+            <div class="text-[11px] mt-0.5" style="color:var(--text-muted)">Last 7 nights</div>
+          </div>
+          <div class="text-[10px] px-2.5 py-1 rounded-full whitespace-nowrap" style="border:1px solid var(--border); color:var(--text-muted);" id="b-sleep">– h avg</div>
+        </div>
+        <div class="grid grid-cols-7 gap-1.5" id="sleep-bars"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEART RATE TAB -->
+  <div id="tab-heart-rate" class="hidden">
+    <div class="flex items-center gap-3 mb-4 flex-wrap">
+      <span class="text-[11px] tracking-widest uppercase" style="color:var(--text-muted)">Date</span>
+      <input type="date" id="hr-date" class="rounded-md px-2.5 py-1.5 text-xs outline-none" style="background:var(--input-bg); border:1px solid var(--border); color:var(--text);" onfocus="this.style.borderColor='#5DCAA5'" onblur="this.style.borderColor='var(--border)'" />
+      <button onclick="loadHRDay()" class="bg-mint text-dark text-xs font-medium px-4 py-1.5 rounded-full hover:brightness-110 transition-all cursor-pointer">Load</button>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5 mb-3.5">
+      <div class="lg:col-span-2 rounded-xl p-5" style="background:var(--surface); border:1px solid var(--border);">
+        <div class="flex items-start justify-between mb-4">
+          <div>
+            <div class="font-serif text-sm font-bold" style="color:var(--text)">Continuous Heart Rate</div>
+            <div class="text-[11px] mt-0.5" style="color:var(--text-muted)">5-minute samples throughout the day</div>
+          </div>
+          <div class="text-[10px] px-2.5 py-1 rounded-full whitespace-nowrap" style="border:1px solid var(--border); color:var(--text-muted);" id="b-hr-day">select a date</div>
+        </div>
+        <div class="h-[260px]"><canvas id="c-hr-day"></canvas></div>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+      <div class="rounded-xl p-5" style="background:var(--surface); border:1px solid var(--border);">
+        <div class="mb-4">
+          <div class="font-serif text-sm font-bold" style="color:var(--text)">HR Distribution</div>
+          <div class="text-[11px] mt-0.5" style="color:var(--text-muted)">Heart rate zones for the day</div>
+        </div>
+        <div class="h-[200px]"><canvas id="c-hr-dist"></canvas></div>
+      </div>
+      <div class="rounded-xl p-5" style="background:var(--surface); border:1px solid var(--border);">
+        <div class="mb-4">
+          <div class="font-serif text-sm font-bold" style="color:var(--text)">Resting HR Trend</div>
+          <div class="text-[11px] mt-0.5" style="color:var(--text-muted)">Across selected period</div>
+        </div>
+        <div class="h-[200px]"><canvas id="c-rhr-trend"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLEEP TAB -->
+  <div id="tab-sleep" class="hidden">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5 mb-3.5">
+      <div class="lg:col-span-2 rounded-xl p-5" style="background:var(--surface); border:1px solid var(--border);">
+        <div class="flex items-start justify-between mb-4">
+          <div>
+            <div class="font-serif text-sm font-bold" style="color:var(--text)">Sleep Duration</div>
+            <div class="text-[11px] mt-0.5" style="color:var(--text-muted)">Hours per night</div>
+          </div>
+          <div class="text-[10px] px-2.5 py-1 rounded-full whitespace-nowrap" style="border:1px solid var(--border); color:var(--text-muted);" id="b-sleep-dur">– h avg</div>
+        </div>
+        <div class="h-[220px]"><canvas id="c-sleep-dur"></canvas></div>
+      </div>
+      <div class="rounded-xl p-5" style="background:var(--surface); border:1px solid var(--border);">
+        <div class="mb-4">
+          <div class="font-serif text-sm font-bold" style="color:var(--text)">Sleep Score</div>
+          <div class="text-[11px] mt-0.5" style="color:var(--text-muted)">Polar quality score (0–100)</div>
+        </div>
+        <div class="h-[220px]"><canvas id="c-sleep-score"></canvas></div>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+      <div class="rounded-xl p-5" style="background:var(--surface); border:1px solid var(--border);">
+        <div class="text-[10px] tracking-widest uppercase mb-1.5" style="color:var(--text-muted)">Avg Sleep</div>
+        <div class="font-serif text-[28px] font-bold" style="color:var(--text)" id="sl-avg-dur">–<span class="text-[13px] font-normal ml-1" style="color:var(--text-dim)">h</span></div>
+      </div>
+      <div class="rounded-xl p-5" style="background:var(--surface); border:1px solid var(--border);">
+        <div class="text-[10px] tracking-widest uppercase mb-1.5" style="color:var(--text-muted)">Avg Score</div>
+        <div class="font-serif text-[28px] font-bold" style="color:var(--text)" id="sl-avg-score">–</div>
+      </div>
+      <div class="rounded-xl p-5" style="background:var(--surface); border:1px solid var(--border);">
+        <div class="text-[10px] tracking-widest uppercase mb-1.5" style="color:var(--text-muted)">Nights ≥ 7h</div>
+        <div class="font-serif text-[28px] font-bold" style="color:var(--text)" id="sl-nights-7">–</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACTIVITY TAB -->
+  <div id="tab-activity" class="hidden">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-5">
+      <div class="rounded-xl p-5 relative overflow-hidden card-hover" style="background:var(--surface); border:1px solid var(--border);">
+        <div class="text-[10px] tracking-widest uppercase mb-2.5" style="color:var(--text-muted)">Avg Steps</div>
+        <div class="font-serif text-[28px] font-bold" style="color:var(--text)" id="a-avg-steps">–</div>
+        <div class="absolute bottom-0 left-0 right-0 h-0.5 bg-[#378ADD]/70"></div>
+      </div>
+      <div class="rounded-xl p-5 relative overflow-hidden card-hover" style="background:var(--surface); border:1px solid var(--border);">
+        <div class="text-[10px] tracking-widest uppercase mb-2.5" style="color:var(--text-muted)">Avg Active kcal</div>
+        <div class="font-serif text-[28px] font-bold" style="color:var(--text)" id="a-avg-cal">–</div>
+        <div class="absolute bottom-0 left-0 right-0 h-0.5 bg-[#EF9F27]/70"></div>
+      </div>
+      <div class="rounded-xl p-5 relative overflow-hidden card-hover" style="background:var(--surface); border:1px solid var(--border);">
+        <div class="text-[10px] tracking-widest uppercase mb-2.5" style="color:var(--text-muted)">Days ≥ 10k steps</div>
+        <div class="font-serif text-[28px] font-bold" style="color:var(--text)" id="a-goal-days">–</div>
+        <div class="absolute bottom-0 left-0 right-0 h-0.5 bg-mint/70"></div>
+      </div>
+      <div class="rounded-xl p-5 relative overflow-hidden card-hover" style="background:var(--surface); border:1px solid var(--border);">
+        <div class="text-[10px] tracking-widest uppercase mb-2.5" style="color:var(--text-muted)">Avg Active Time</div>
+        <div class="font-serif text-[28px] font-bold" style="color:var(--text)" id="a-avg-active">–<span class="text-[13px] font-normal ml-1" style="color:var(--text-dim)">min</span></div>
+        <div class="absolute bottom-0 left-0 right-0 h-0.5 bg-[#a78bfa]/70"></div>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+      <div class="rounded-xl p-5" style="background:var(--surface); border:1px solid var(--border);">
+        <div class="mb-4">
+          <div class="font-serif text-sm font-bold" style="color:var(--text)">Daily Steps</div>
+          <div class="text-[11px] mt-0.5" style="color:var(--text-muted)">Goal line at 10,000</div>
+        </div>
+        <div class="h-[220px]"><canvas id="c-act-steps"></canvas></div>
+      </div>
+      <div class="rounded-xl p-5" style="background:var(--surface); border:1px solid var(--border);">
+        <div class="mb-4">
+          <div class="font-serif text-sm font-bold" style="color:var(--text)">Active Calories</div>
+          <div class="text-[11px] mt-0.5" style="color:var(--text-muted)">kcal burned each day</div>
+        </div>
+        <div class="h-[220px]"><canvas id="c-act-cal"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RECOVERY TAB -->
+  <div id="tab-recovery" class="hidden">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-5">
+      <div class="rounded-xl p-5 relative overflow-hidden card-hover" style="background:var(--surface); border:1px solid var(--border);">
+        <div class="text-[10px] tracking-widest uppercase mb-2.5" style="color:var(--text-muted)">Avg HRV (RMSSD)</div>
+        <div class="font-serif text-[28px] font-bold" style="color:var(--text)" id="r-avg-hrv">–<span class="text-[13px] font-normal ml-1" style="color:var(--text-dim)">ms</span></div>
+        <div class="absolute bottom-0 left-0 right-0 h-0.5 bg-mint/70"></div>
+      </div>
+      <div class="rounded-xl p-5 relative overflow-hidden card-hover" style="background:var(--surface); border:1px solid var(--border);">
+        <div class="text-[10px] tracking-widest uppercase mb-2.5" style="color:var(--text-muted)">Avg ANS Charge</div>
+        <div class="font-serif text-[28px] font-bold" style="color:var(--text)" id="r-avg-ans">–</div>
+        <div class="absolute bottom-0 left-0 right-0 h-0.5 bg-[#378ADD]/70"></div>
+      </div>
+      <div class="rounded-xl p-5 relative overflow-hidden card-hover" style="background:var(--surface); border:1px solid var(--border);">
+        <div class="text-[10px] tracking-widest uppercase mb-2.5" style="color:var(--text-muted)">Avg Nightly Recharge</div>
+        <div class="font-serif text-[28px] font-bold" style="color:var(--text)" id="r-avg-rc">–</div>
+        <div class="absolute bottom-0 left-0 right-0 h-0.5 bg-[#EF9F27]/70"></div>
+      </div>
+      <div class="rounded-xl p-5 relative overflow-hidden card-hover" style="background:var(--surface); border:1px solid var(--border);">
+        <div class="text-[10px] tracking-widest uppercase mb-2.5" style="color:var(--text-muted)">Avg Breathing Rate</div>
+        <div class="font-serif text-[28px] font-bold" style="color:var(--text)" id="r-avg-br">–<span class="text-[13px] font-normal ml-1" style="color:var(--text-dim)">br/min</span></div>
+        <div class="absolute bottom-0 left-0 right-0 h-0.5 bg-[#e8304a]/70"></div>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5 mb-3.5">
+      <div class="rounded-xl p-5" style="background:var(--surface); border:1px solid var(--border);">
+        <div class="mb-4">
+          <div class="font-serif text-sm font-bold" style="color:var(--text)">HRV Trend</div>
+          <div class="text-[11px] mt-0.5" style="color:var(--text-muted)">RMSSD across selected period</div>
+        </div>
+        <div class="h-[220px]"><canvas id="c-hrv-full"></canvas></div>
+      </div>
+      <div class="rounded-xl p-5" style="background:var(--surface); border:1px solid var(--border);">
+        <div class="mb-4">
+          <div class="font-serif text-sm font-bold" style="color:var(--text)">ANS Charge</div>
+          <div class="text-[11px] mt-0.5" style="color:var(--text-muted)">Autonomic nervous system recovery score</div>
+        </div>
+        <div class="h-[220px]"><canvas id="c-ans"></canvas></div>
+      </div>
+    </div>
+    <div class="rounded-xl p-5" style="background:var(--surface); border:1px solid var(--border);">
+      <div class="mb-4">
+        <div class="font-serif text-sm font-bold" style="color:var(--text)">Nightly Recharge Score</div>
+        <div class="text-[11px] mt-0.5" style="color:var(--text-muted)">Overall recovery quality</div>
+      </div>
+      <div class="h-[180px]"><canvas id="c-recharge"></canvas></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+//  THEME
+// ══════════════════════════════════════════════
+function initTheme() {
+  const saved = localStorage.getItem('polaris-theme');
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const isDark = saved ? saved === 'dark' : prefersDark;
+  applyTheme(isDark);
+}
+
+function applyTheme(isDark) {
+  const html = document.documentElement;
+  if (isDark) {
+    html.classList.remove('light');
+  } else {
+    html.classList.add('light');
+  }
+  // Update icons
+  const sun = document.getElementById('icon-sun');
+  const moon = document.getElementById('icon-moon');
+  if (sun) sun.classList.toggle('hidden', isDark);
+  if (moon) moon.classList.toggle('hidden', !isDark);
+  // Update Chart.js defaults
+  Chart.defaults.color = isDark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.4)';
+  // Update loading overlay
+  const loading = document.getElementById('loading');
+  if (loading) loading.style.background = isDark ? 'rgba(12,12,20,0.85)' : 'rgba(246,247,249,0.85)';
+  // Update header
+  const header = document.querySelector('header');
+  if (header) header.style.background = isDark ? 'rgba(12,12,20,0.95)' : 'rgba(255,255,255,0.95)';
+}
+
+function toggleTheme() {
+  const isCurrentlyLight = document.documentElement.classList.contains('light');
+  const wantDark = isCurrentlyLight; // if light, switch to dark; if dark, switch to light
+  applyTheme(wantDark);
+  localStorage.setItem('polaris-theme', wantDark ? 'dark' : 'light');
+  if (isDemo || token) {
+    const days = getDays();
+    renderOverview(days);
+    if (activeTab !== 'overview') renderTab(activeTab);
+  }
+}
+
+// ══════════════════════════════════════════════
+//  CONFIG
+// ══════════════════════════════════════════════
+const API = window.location.origin + '/api';
+let token = null;
+let charts = {};
+let store = {};
+let currentRange = 14;
+let customFrom = null, customTo = null;
+let activeTab = 'overview';
+let isDemo = false;
+
+// ══════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════
+window.onload = async () => {
+  initTheme();
+  const themeBtn = document.getElementById('theme-toggle');
+  if (themeBtn) themeBtn.addEventListener('click', toggleTheme);
+  const today = new Date().toISOString().split('T')[0];
+  const two = daysAgo(2);
+  document.getElementById('hr-date').value = two;
+  document.getElementById('date-to').value = today;
+  document.getElementById('date-from').value = daysAgo(14);
+};
+
+// ══════════════════════════════════════════════
+//  CONNECT / DEMO
+// ══════════════════════════════════════════════
+function loginWithPolar() {
+  window.location.href = '/auth/login';
+}
+
+async function connect() {
+  const t = document.getElementById('token-input').value.trim();
+  if (!t) return showError('Please paste your access token.');
+  token = t;
+  isDemo = false;
+  showLoading(true);
+  try {
+    await apiFetch('/register', { method: 'POST', body: { memberId: 'polar-dashboard' } });
+    showDashboard('Polar User');
+    await refreshData();
+  } catch (e) {
+    showLoading(false);
+    token = null;
+    showError('Connection failed: ' + (e.message || 'Check token and that the server is running on port 3001.'));
+  }
+}
+
+function loadDemo() {
+  isDemo = true;
+  token = 'demo';
+  showDashboard('Demo User');
+  renderDemo(currentRange);
+  showLoading(false);
+}
+
+async function logout() {
+  showLoading(true);
+  try { await fetch('/auth/logout', { method: 'POST' }); } catch (e) { console.error('Logout error:', e); }
+  token = null; store = {}; isDemo = false;
+  showLoading(false);
+  el('setup-panel').style.display = 'block';
+  el('dashboard').style.display = 'none';
+  el('logout-btn').style.display = 'none';
+  el('refresh-btn').style.display = 'none';
+  el('sync-label').style.display = 'none';
+}
+
+function showDashboard(name) {
+  el('setup-panel').style.display = 'none';
+  el('dashboard').style.display = 'block';
+  el('logout-btn').style.display = 'inline-block';
+  el('refresh-btn').style.display = 'inline-block';
+  el('sync-label').style.display = 'block';
+  el('u-name').textContent = name;
+  el('u-avatar').textContent = name[0].toUpperCase();
+}
+
+// ══════════════════════════════════════════════
+//  API
+// ══════════════════════════════════════════════
+async function apiFetch(path, opts = {}) {
+  const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
+  if (token && token !== 'authenticated' && token !== 'demo') {
+    headers['Authorization'] = 'Bearer ' + token;
+  }
+  const res = await fetch(API + path, {
+    method: opts.method || 'GET',
+    credentials: 'include',
+    headers,
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || `HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+// ══════════════════════════════════════════════
+//  DATA REFRESH
+// ══════════════════════════════════════════════
+async function refreshData() {
+  if (isDemo) { renderDemo(currentRange); return; }
+  showLoading(true);
+  const qs = rangeQuery();
+  try {
+    const [sleep, recharge, activity] = await Promise.allSettled([
+      apiFetch('/sleep' + qs),
+      apiFetch('/nightly-recharge' + qs),
+      apiFetch('/activity' + qs),
+    ]);
+    store.sleep = sleep.value;
+    store.recharge = recharge.value;
+    store.activity = activity.value;
+    const days = getDays();
+    renderOverview(days);
+    if (activeTab !== 'overview') renderTab(activeTab);
+    const now = new Date().toLocaleTimeString();
+    el('sync-time').textContent = `SYNCED ${now}`;
+  } catch(e) {
+    toast('Error loading data: ' + e.message);
+  }
+  showLoading(false);
+}
+
+function rangeQuery() {
+  if (customFrom && customTo) return `?from=${customFrom}&to=${customTo}`;
+  return '';
+}
+
+function getDays() {
+  if (customFrom && customTo) {
+    const ms = new Date(customTo) - new Date(customFrom);
+    return Math.max(1, Math.round(ms / 86400000) + 1);
+  }
+  return currentRange;
+}
+
+// ══════════════════════════════════════════════
+//  TABS & FILTERS
+// ══════════════════════════════════════════════
+function showTab(name, btn) {
+  const isDark = !document.documentElement.classList.contains('light');
+  document.querySelectorAll('.nav-tab').forEach(b => {
+    b.classList.remove('active');
+    b.style.borderColor = 'transparent';
+    b.style.color = isDark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.35)';
+  });
+  btn.classList.add('active');
+  btn.style.borderColor = '#5DCAA5';
+  btn.style.color = '#5DCAA5';
+  activeTab = name;
+  ['overview','heart-rate','sleep','activity','recovery'].forEach(t => {
+    el('tab-' + t).style.display = t === name ? 'block' : 'none';
+  });
+  if (!isDemo) renderTab(name);
+}
+
+function renderTab(name) {
+  const days = getDays();
+  if (name === 'overview') renderOverview(days);
+  else if (name === 'sleep') renderSleepTab(days);
+  else if (name === 'activity') renderActivityTab(days);
+  else if (name === 'recovery') renderRecoveryTab(days);
+}
+
+function setRange(days, btn) {
+  document.querySelectorAll('#range-pills .pill').forEach(p => {
+    p.classList.remove('pill-active');
+    p.style.background = 'var(--surface)';
+    p.style.color = 'var(--text-dim)';
+    p.style.borderColor = 'var(--border)';
+  });
+  btn.classList.add('pill-active');
+  currentRange = days;
+  customFrom = null; customTo = null;
+  document.getElementById('date-from').value = daysAgo(days);
+  document.getElementById('date-to').value = new Date().toISOString().split('T')[0];
+  if (isDemo) renderDemo(days);
+  else refreshData();
+}
+
+function setCustomRange() {
+  const f = document.getElementById('date-from').value;
+  const t = document.getElementById('date-to').value;
+  if (f && t && f <= t) {
+    customFrom = f; customTo = t;
+    document.querySelectorAll('#range-pills .pill').forEach(p => {
+      p.classList.remove('pill-active');
+      p.style.background = 'var(--surface)';
+      p.style.color = 'var(--text-dim)';
+      p.style.borderColor = 'var(--border)';
+    });
+    if (isDemo) renderDemo(getDays());
+    else refreshData();
+  }
+}
+
+// ══════════════════════════════════════════════
+//  RENDER — OVERVIEW
+// ══════════════════════════════════════════════
+function renderOverview(days) {
+  const sleepList = extractSleep(store.sleep, days);
+  const rechargeList = extractRecharge(store.recharge, days);
+  const actList = extractActivity(store.activity, days);
+  const labels = makeDateLabels(days);
+
+  const lastSleep = sleepList[sleepList.length-1];
+  const prevSleep = sleepList[sleepList.length-2];
+  setStat('s-sleep', lastSleep?.hours, prevSleep?.hours, 'h', false, 'h');
+
+  const lastHRV = rechargeList[rechargeList.length-1]?.hrv;
+  const prevHRV = rechargeList[rechargeList.length-2]?.hrv;
+  setStat('s-hrv', lastHRV, prevHRV, 'ms', false, 'ms');
+
+  const todayAct = actList[actList.length-1];
+  const yesterAct = actList[actList.length-2];
+  el('s-steps').innerHTML = num(todayAct?.steps);
+  if (todayAct?.steps && yesterAct?.steps) {
+    const d = todayAct.steps - yesterAct.steps;
+    el('s-steps-c').innerHTML = `<span class="${d>=0?'text-mint':'text-[#e8304a]'}">${d>=0?'+':''}${num(d)} vs yesterday</span>`;
+  }
+
+  const rhr = rechargeList[rechargeList.length-1]?.rhr;
+  const prevRhr = rechargeList[rechargeList.length-2]?.rhr;
+  setStat('s-rhr', rhr, prevRhr, 'bpm', true, 'bpm');
+
+  const rhrVals = rechargeList.map(d=>d.rhr).filter(Boolean);
+  el('b-rhr').textContent = (rhrVals.length ? Math.round(avg(rhrVals)) : '–') + ' bpm avg';
+
+  const stepVals = actList.map(d=>d.steps).filter(Boolean);
+  el('b-steps').textContent = (stepVals.length ? num(Math.round(avg(stepVals))) : '–') + ' avg';
+
+  const sl7 = sleepList.slice(-7);
+  const slVals = sl7.map(d=>d.hours).filter(Boolean);
+  el('b-sleep').textContent = (slVals.length ? (avg(slVals)).toFixed(1) : '–') + ' h avg';
+
+  setGauge(lastHRV, 100);
+
+  mkChart('c-rhr','line', labels, [ds(rechargeList.map(d=>d.rhr||null), '#e8304a', 'Resting HR', true)], { y: { min: 35 } });
+  mkChart('c-hrv-mini','line', labels.slice(-7), [ds(rechargeList.slice(-7).map(d=>d.hrv||null), '#5DCAA5', 'HRV', true)], {}, true);
+  mkChart('c-steps','bar', labels, [barDs(actList.map(d=>d.steps||null), stepVals, 10000, '#378ADD', '#5DCAA5', 'Steps')]);
+
+  renderSleepBars(sl7);
+}
+
+// ══════════════════════════════════════════════
+//  RENDER — HEART RATE
+// ══════════════════════════════════════════════
+async function loadHRDay() {
+  if (isDemo) { renderHRDemoDay(); return; }
+  const date = document.getElementById('hr-date').value;
+  if (!date) return;
+  showLoading(true);
+  try {
+    const data = await apiFetch('/heart-rate?date=' + date);
+    renderHRDay(data, date);
+  } catch(e) {
+    toast('No heart rate data for ' + date + ': ' + e.message);
+    renderHRDay(null, date);
+  }
+  const rechargeList = extractRecharge(store.recharge, currentRange);
+  const labels = makeDateLabels(currentRange);
+  mkChart('c-rhr-trend','line', labels, [ds(rechargeList.map(d=>d.rhr||null), '#e8304a', 'Resting HR', true)], { y: { min: 35 } });
+  showLoading(false);
+}
+
+function renderHRDay(data, date) {
+  if (!data || !data.samples || data.samples.length === 0) {
+    el('b-hr-day').textContent = 'no data';
+    mkChart('c-hr-day','line', [], [ds([], '#e8304a', 'HR')]);
+    mkChart('c-hr-dist','doughnut', ['–'], [{ data:[1], backgroundColor:['var(--surface-light)'] }]);
+    return;
+  }
+  const samples = data.samples;
+  const times = samples.map(s => {
+    const t = new Date(s.datetime || s.time || '');
+    return isNaN(t) ? s.time : t.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
+  });
+  const vals = samples.map(s => s['heart-rate'] ?? s.heartRate ?? s.value ?? null);
+  const minHR = Math.min(...vals.filter(Boolean));
+  const maxHR = Math.max(...vals.filter(Boolean));
+  const avgHR = Math.round(avg(vals.filter(Boolean)));
+  el('b-hr-day').textContent = `avg ${avgHR} | min ${minHR} | max ${maxHR} bpm`;
+
+  mkChart('c-hr-day','line', times, [ds(vals, '#e8304a', 'HR', true)], { y: { min: Math.max(0, minHR - 10) } });
+
+  const zones = { 'Rest <60': 0, 'Light 60-70': 0, 'Moderate 70-85': 0, 'Hard 85-100': 0, 'Max >100': 0 };
+  vals.filter(Boolean).forEach(v => {
+    if (v < 60) zones['Rest <60']++;
+    else if (v < 70) zones['Light 60-70']++;
+    else if (v < 85) zones['Moderate 70-85']++;
+    else if (v < 100) zones['Hard 85-100']++;
+    else zones['Max >100']++;
+  });
+  mkChart('c-hr-dist','doughnut', Object.keys(zones), [{
+    data: Object.values(zones),
+    backgroundColor: ['#378ADD', '#5DCAA5', '#EF9F27', '#e8304a', '#a78bfa'],
+    borderWidth: 0, borderRadius: 3,
+  }], {}, false, true);
+}
+
+// ══════════════════════════════════════════════
+//  RENDER — SLEEP TAB
+// ══════════════════════════════════════════════
+function renderSleepTab(days) {
+  const sleepList = extractSleep(store.sleep, days);
+  const labels = makeDateLabels(days);
+  const hours = sleepList.map(d=>d.hours||null);
+  const scores = sleepList.map(d=>d.score||null);
+
+  mkChart('c-sleep-dur','bar', labels, [barDs(hours, hours.filter(Boolean), 7, '#378ADD', '#5DCAA5', 'Sleep (h)')], { y: { min: 0, max: 12 } });
+  mkChart('c-sleep-score','line', labels, [ds(scores, '#a78bfa', 'Score', true)], { y: { min: 0, max: 100 } });
+
+  const hVals = hours.filter(Boolean);
+  const sVals = scores.filter(Boolean);
+  el('sl-avg-dur').innerHTML = (hVals.length ? avg(hVals).toFixed(1) : '–') + '<span class="text-[13px] font-normal ml-1" style="color:var(--text-dim)">h</span>';
+  el('sl-avg-score').textContent = sVals.length ? Math.round(avg(sVals)) : '–';
+  el('sl-nights-7').textContent = hVals.filter(h=>h>=7).length;
+  el('b-sleep-dur').textContent = (hVals.length ? avg(hVals).toFixed(1) : '–') + ' h avg';
+}
+
+// ══════════════════════════════════════════════
+//  RENDER — ACTIVITY TAB
+// ══════════════════════════════════════════════
+function renderActivityTab(days) {
+  const actList = extractActivity(store.activity, days);
+  const labels = makeDateLabels(days);
+  const steps = actList.map(d=>d.steps||null);
+  const cals = actList.map(d=>d.cals||null);
+  const activeMin = actList.map(d=>d.activeMin||null);
+
+  mkChart('c-act-steps','bar', labels, [barDs(steps, steps.filter(Boolean), 10000, '#378ADD', '#5DCAA5', 'Steps')]);
+  mkChart('c-act-cal','bar', labels, [{ label:'Active kcal', data:cals, backgroundColor:'#EF9F2725', borderColor:'#EF9F27', borderWidth:1.5, borderRadius:4 }]);
+
+  const sv = steps.filter(Boolean);
+  const cv = cals.filter(Boolean);
+  const av = activeMin.filter(Boolean);
+  el('a-avg-steps').textContent = sv.length ? num(Math.round(avg(sv))) : '–';
+  el('a-avg-cal').textContent = cv.length ? Math.round(avg(cv)) : '–';
+  el('a-goal-days').textContent = sv.filter(s=>s>=10000).length;
+  el('a-avg-active').innerHTML = (av.length ? Math.round(avg(av)) : '–') + '<span class="text-[13px] font-normal ml-1" style="color:var(--text-dim)">min</span>';
+}
+
+// ══════════════════════════════════════════════
+//  RENDER — RECOVERY TAB
+// ══════════════════════════════════════════════
+function renderRecoveryTab(days) {
+  const rechargeList = extractRecharge(store.recharge, days);
+  const labels = makeDateLabels(days);
+  const hrv = rechargeList.map(d=>d.hrv||null);
+  const ans = rechargeList.map(d=>d.ans||null);
+  const rc = rechargeList.map(d=>d.rechargeScore||null);
+  const br = rechargeList.map(d=>d.breathingRate||null);
+
+  mkChart('c-hrv-full','line', labels, [ds(hrv,'#5DCAA5','HRV (RMSSD)',true)]);
+  mkChart('c-ans','bar', labels, [{ label:'ANS Charge', data:ans, backgroundColor:'#378ADD25', borderColor:'#378ADD', borderWidth:1.5, borderRadius:4 }]);
+  mkChart('c-recharge','line', labels, [ds(rc,'#a78bfa','Recharge Score',true)], { y:{min:0,max:100} });
+
+  const hv = hrv.filter(Boolean), av = ans.filter(Boolean), rv = rc.filter(Boolean), bv = br.filter(Boolean);
+  el('r-avg-hrv').innerHTML = (hv.length ? Math.round(avg(hv)) : '–') + '<span class="text-[13px] font-normal ml-1" style="color:var(--text-dim)">ms</span>';
+  el('r-avg-ans').textContent = av.length ? avg(av).toFixed(1) : '–';
+  el('r-avg-rc').textContent = rv.length ? Math.round(avg(rv)) : '–';
+  el('r-avg-br').innerHTML = (bv.length ? avg(bv).toFixed(1) : '–') + '<span class="text-[13px] font-normal ml-1" style="color:var(--text-dim)">br/min</span>';
+}
+
+// ══════════════════════════════════════════════
+//  DATA EXTRACTORS
+// ══════════════════════════════════════════════
+function extractSleep(raw, days) {
+  const nights = raw?.nights ?? raw?.['sleep'] ?? (Array.isArray(raw) ? raw : []);
+  return makeDateRange(days).map(date => {
+    const n = nights.find(s => (s.date || s.sleep_start_time || s['sleep-start-time'] || '').startsWith(date));
+    if (!n) return { date, hours: null, score: null };
+    const stageSum = (n.light_sleep || 0) + (n.deep_sleep || 0) + (n.rem_sleep || 0) + (n.unrecognized_sleep_stage || 0);
+    const totalSec = stageSum || n.sleep_time_total || n['sleep-time-total'] || n.total_sleep_time || 0;
+    return { date, hours: totalSec ? +(totalSec / 3600).toFixed(1) : null, score: n.sleep_score ?? n['sleep-score'] ?? null };
+  });
+}
+
+function extractRecharge(raw, days) {
+  const list = raw?.recharges ?? raw?.['recharge'] ?? raw?.data ?? (Array.isArray(raw) ? raw : []);
+  return makeDateRange(days).map(date => {
+    const r = list.find(d => (d.date || '').startsWith(date));
+    return {
+      date,
+      hrv: r?.heart_rate_variability_avg ?? r?.['heart-rate-variability-avg'] ?? null,
+      rhr: r?.heart_rate_avg ?? r?.['heart-rate-avg'] ?? null,
+      ans: r?.ans_charge ?? r?.['ans-charge'] ?? null,
+      rechargeScore: r?.nightly_recharge_status ?? r?.['nightly-recharge-status'] ?? null,
+      breathingRate: r?.breathing_rate_avg ?? r?.['breathing-rate-avg'] ?? null,
+    };
+  });
+}
+
+function parseDurationMins(dur) {
+  if (!dur) return null;
+  const m = dur.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  if (!m) return null;
+  return (parseInt(m[1] || 0) * 60) + parseInt(m[2] || 0) + Math.round(parseInt(m[3] || 0) / 60);
+}
+
+function extractActivity(raw, days) {
+  const list = raw?.activities ?? (Array.isArray(raw) ? raw : []);
+  return makeDateRange(days).map(date => {
+    const a = list.find(d => (d.start_time || d.date || '').startsWith(date));
+    return { date, steps: a?.steps ?? null, cals: a?.active_calories ?? a?.calories ?? null, activeMin: parseDurationMins(a?.active_duration) ?? null };
+  });
+}
+
+// ══════════════════════════════════════════════
+//  SLEEP BARS
+// ══════════════════════════════════════════════
+function renderSleepBars(data) {
+  const DAY = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  el('sleep-bars').innerHTML = data.map(d => {
+    const pct = Math.min((d.hours||0)/10,1)*100;
+    const col = (d.hours||0)>=7 ? '#5DCAA5' : (d.hours||0)>=6 ? '#EF9F27' : '#e8304a';
+    const dayName = DAY[new Date(d.date+'T12:00:00').getDay()];
+    return `<div class="flex flex-col items-center gap-1">
+      <div class="sleep-bar-wrap"><div class="sleep-bar" style="height:${pct}%;background:${col}"></div></div>
+      <div class="text-[9px] uppercase tracking-wider" style="color:var(--text-muted)">${dayName}</div>
+      <div class="text-[10px]" style="color:var(--text-dim)">${d.hours||'–'}h</div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════
+//  CHART HELPERS
+// ══════════════════════════════════════════════
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+Chart.defaults.font.size = 11;
+
+function mkChart(id, type, labels, datasets, scales={}, mini=false, isPie=false) {
+  if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+  const canvas = document.getElementById(id);
+  if (!canvas) return;
+  const isDark = !document.documentElement.classList.contains('light');
+  const ctx = canvas.getContext('2d');
+  charts[id] = new Chart(ctx, {
+    type,
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: isPie, labels: { color: isDark ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.5)' } },
+        tooltip: {
+          backgroundColor: isDark ? '#13131e' : '#ffffff',
+          borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)',
+          borderWidth: 1,
+          titleColor: isDark ? '#fff' : '#1a1a2e',
+          bodyColor: isDark ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.5)',
+          padding: 10
+        }
+      },
+      scales: isPie ? {} : {
+        x: mini ? {display:false} : { grid:{ color: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)' }, ticks:{ color: isDark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.4)', maxTicksLimit:8 } },
+        y: mini ? {display:false} : { grid:{ color: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)' }, ticks:{ color: isDark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.4)' }, ...scales.y },
+        ...scales.extra
+      },
+    }
+  });
+}
+
+function ds(data, color, label, fill=false) {
+  return { label, data, borderColor:color, backgroundColor: fill ? color+'18':'transparent', borderWidth:2, tension:0.4, pointRadius:3, pointHoverRadius:5, pointBackgroundColor:color, fill };
+}
+
+function barDs(data, vals, goal, colorBelow, colorAbove, label) {
+  return {
+    label,
+    data,
+    backgroundColor: data.map(v => v && v >= goal ? colorAbove+'30' : colorBelow+'30'),
+    borderColor: data.map(v => v && v >= goal ? colorAbove : colorBelow),
+    borderWidth: 1.5,
+    borderRadius: 4,
+  };
+}
+
+// ══════════════════════════════════════════════
+//  GAUGE
+// ══════════════════════════════════════════════
+function setGauge(val, max) {
+  el('g-num').textContent = val ?? '–';
+  if (val) {
+    const pct = Math.min(val/max,1);
+    el('g-fill').style.transform = `rotate(${225 + pct*270}deg)`;
+  }
+}
+
+// ══════════════════════════════════════════════
+//  STAT CARD HELPER
+// ══════════════════════════════════════════════
+function setStat(id, val, prev, unit, lowerIsBetter, unitStr) {
+  el(id).innerHTML = (val??'–') + `<span class="text-[13px] font-normal ml-1" style="color:var(--text-dim)">${unitStr}</span>`;
+  if (val && prev) {
+    const d = +(val - prev).toFixed(1);
+    const better = lowerIsBetter ? d<0 : d>0;
+    el(id+'-c').innerHTML = `<span class="${better?'text-mint':'text-[#e8304a]'}">${d>0?'+':''}${d} ${unit} vs prev</span>`;
+  }
+}
+
+// ══════════════════════════════════════════════
+//  DATE UTILS
+// ══════════════════════════════════════════════
+function makeDateRange(days) {
+  return Array.from({length:days}, (_,i) => {
+    const d = new Date(); d.setDate(d.getDate() - (days-1-i));
+    return d.toISOString().split('T')[0];
+  });
+}
+
+function makeDateLabels(days) {
+  return makeDateRange(days).map(d => d.slice(5));
+}
+
+function daysAgo(n) {
+  const d = new Date(); d.setDate(d.getDate() - n);
+  return d.toISOString().split('T')[0];
+}
+
+function avg(arr) { return arr.reduce((a,b)=>a+b,0)/arr.length; }
+function num(n) { return n != null ? n.toLocaleString() : '–'; }
+function el(id) { return document.getElementById(id); }
+
+// ══════════════════════════════════════════════
+//  TOAST & LOADING
+// ══════════════════════════════════════════════
+function toast(msg) {
+  const t = el('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  setTimeout(() => { t.style.display = 'none'; }, 4000);
+}
+
+function showLoading(show) { el('loading').style.display = show ? 'flex' : 'none'; }
+function showError(msg) { const e = el('error-msg'); e.textContent = msg; e.style.display = 'block'; }
+
+// ══════════════════════════════════════════════
+//  DEMO DATA
+// ══════════════════════════════════════════════
+function renderDemo(days) {
+  store.sleep = { sleep: makeDateRange(days).map((date, i) => ({
+    date, 'sleep-time-total': (6.2 + Math.sin(i*0.5)*0.9 + Math.random()*0.6) * 3600,
+    'sleep-score': Math.round(68 + Math.cos(i*0.4)*15 + Math.random()*10)
+  }))};
+  store.recharge = { recharge: makeDateRange(days).map((date, i) => ({
+    date,
+    'heart-rate-variability-avg': Math.round(45 + Math.sin(i*0.4)*10 + Math.random()*8),
+    'heart-rate-avg': Math.round(56 + Math.cos(i*0.3)*5 + Math.random()*4),
+    'ans-charge': +(2.5 + Math.sin(i*0.5)*0.8 + Math.random()*0.4).toFixed(1),
+    'nightly-recharge-status': Math.round(62 + Math.sin(i*0.4)*18 + Math.random()*12),
+    'breathing-rate-avg': +(14.2 + Math.random()*1.5).toFixed(1),
+  }))};
+  store.activity = { activities: makeDateRange(days).map((date) => ({
+    date,
+    steps: Math.round(6000 + Math.random()*7000),
+    'active-calories': Math.round(220 + Math.random()*280),
+    'active-time': Math.round((25 + Math.random()*45)*60),
+  }))};
+
+  showLoading(false);
+  renderOverview(days);
+  if (activeTab !== 'overview') renderTab(activeTab);
+  if (activeTab === 'heart-rate') renderHRDemoDay();
+}
+
+function renderHRDemoDay() {
+  const date = document.getElementById('hr-date').value || daysAgo(1);
+  const base = new Date(date + 'T00:00:00');
+  const samples = Array.from({length:288}, (_,i) => {
+    const t = new Date(base.getTime() + i*300000);
+    const hr = 55 + Math.round(Math.sin(i*0.08)*12 + (i>60&&i<200?15:0) + Math.random()*6);
+    return { datetime: t.toISOString(), 'heart-rate': hr };
+  });
+  renderHRDay({ samples }, date);
+}
+</script>
+</body>
+</html>

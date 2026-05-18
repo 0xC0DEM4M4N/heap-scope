@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Polar Flow Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c0f;
+    --surface: #111418;
+    --surface2: #181c22;
+    --border: #1e242e;
+    --polar: #e8304a;
+    --polar-dim: #7a1829;
+    --polar-glow: rgba(232, 48, 74, 0.15);
+    --green: #2ecc8a;
+    --blue: #3a9eff;
+    --yellow: #f5c542;
+    --text: #e2e8f0;
+    --text-muted: #5a6478;
+    --text-dim: #8892a4;
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* NOISE TEXTURE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.035'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0.4;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24px 40px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: rgba(10, 12, 15, 0.95);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    background: var(--polar);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 20px var(--polar-glow);
+  }
+
+  .logo-icon svg { width: 18px; height: 18px; fill: white; }
+
+  .logo-text {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+
+  .logo-text span { color: var(--polar); }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .last-sync {
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+  }
+
+  .sync-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    animation: pulse 2s infinite;
+    margin-right: 6px;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* SETUP PANEL */
+  #setup-panel {
+    max-width: 760px;
+    margin: 60px auto;
+    padding: 0 24px;
+  }
+
+  .setup-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 40px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .setup-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--polar), transparent);
+  }
+
+  .setup-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 26px;
+    font-weight: 800;
+    margin-bottom: 8px;
+    letter-spacing: -0.5px;
+  }
+
+  .setup-subtitle {
+    color: var(--text-dim);
+    font-size: 13px;
+    margin-bottom: 36px;
+    line-height: 1.6;
+  }
+
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin-bottom: 36px;
+    counter-reset: step;
+  }
+
+  .step {
+    display: flex;
+    gap: 20px;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    counter-increment: step;
+  }
+
+  .step:last-child { border-bottom: none; }
+
+  .step-num {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid var(--polar);
+    color: var(--polar);
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .step-content h4 {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: var(--text);
+  }
+
+  .step-content p {
+    font-size: 12px;
+    color: var(--text-dim);
+    line-height: 1.7;
+  }
+
+  .step-content a {
+    color: var(--polar);
+    text-decoration: none;
+  }
+
+  .step-content a:hover { text-decoration: underline; }
+
+  .step-content code {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    color: var(--blue);
+  }
+
+  .input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .input-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 12px;
+  }
+
+  input[type="text"], input[type="password"] {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input[type="text"]:focus, input[type="password"]:focus {
+    border-color: var(--polar);
+  }
+
+  input::placeholder { color: var(--text-muted); }
+
+  .btn {
+    padding: 12px 24px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    transition: all 0.2s;
+    letter-spacing: 0.02em;
+  }
+
+  .btn-primary {
+    background: var(--polar);
+    color: white;
+    box-shadow: 0 0 20px var(--polar-glow);
+  }
+
+  .btn-primary:hover {
+    background: #ff3d58;
+    box-shadow: 0 0 30px rgba(232, 48, 74, 0.3);
+    transform: translateY(-1px);
+  }
+
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover {
+    color: var(--text);
+    border-color: var(--text-muted);
+  }
+
+  .demo-note {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-align: center;
+    margin-top: 12px;
+  }
+
+  .error-msg {
+    background: rgba(232, 48, 74, 0.1);
+    border: 1px solid rgba(232, 48, 74, 0.3);
+    color: #ff6b80;
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 12px;
+    display: none;
+    margin-top: 12px;
+  }
+
+  /* DASHBOARD */
+  #dashboard {
+    display: none;
+    padding: 32px 40px 60px;
+    max-width: 1400px;
+    margin: 0 auto;
+    animation: fadeIn 0.6s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* DATE FILTER */
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .filter-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-right: 12px;
+  }
+
+  .filter-pills {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .pill {
+    padding: 7px 16px;
+    border-radius: 100px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-dim);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .pill:hover { border-color: var(--text-muted); color: var(--text); }
+
+  .pill.active {
+    background: var(--polar);
+    border-color: var(--polar);
+    color: white;
+    box-shadow: 0 0 14px var(--polar-glow);
+  }
+
+  .user-badge {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .user-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--polar), var(--polar-dim));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: white;
+  }
+
+  /* STAT CARDS */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .stat-card:hover { border-color: var(--text-muted); }
+
+  .stat-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent-color, var(--polar));
+    opacity: 0.6;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 12px;
+  }
+
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .stat-unit {
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--text-dim);
+    margin-left: 4px;
+  }
+
+  .stat-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 8px;
+  }
+
+  .stat-change {
+    font-size: 11px;
+    margin-top: 6px;
+  }
+
+  .up { color: var(--green); }
+  .down { color: var(--polar); }
+
+  /* CHART GRID */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .charts-grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+
+  .chart-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .chart-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+  }
+
+  .chart-subtitle {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .chart-badge {
+    font-size: 10px;
+    padding: 4px 10px;
+    border-radius: 100px;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+  }
+
+  .chart-container {
+    position: relative;
+  }
+
+  /* SLEEP TABLE */
+  .sleep-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .sleep-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .sleep-day-label {
+    font-size: 9px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .sleep-bar-wrap {
+    width: 100%;
+    height: 80px;
+    background: var(--surface2);
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .sleep-bar {
+    width: 100%;
+    border-radius: 4px 4px 0 0;
+    transition: height 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .sleep-hours {
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  /* ACTIVITY TABLE */
+  .activity-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .activity-table th {
+    font-size: 10px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    text-align: left;
+    padding: 0 0 12px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 400;
+  }
+
+  .activity-table td {
+    font-size: 13px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+
+  .activity-table tr:last-child td { border-bottom: none; }
+
+  .activity-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 8px;
+  }
+
+  /* HRV GAUGE */
+  .hrv-gauge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 0;
+  }
+
+  .gauge-wrap {
+    position: relative;
+    width: 160px;
+    height: 90px;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+
+  .gauge-arc {
+    width: 160px;
+    height: 160px;
+    border-radius: 50%;
+    border: 14px solid var(--surface2);
+    border-bottom-color: transparent;
+    border-right-color: transparent;
+    position: absolute;
+    top: 0;
+    transform: rotate(225deg);
+  }
+
+  .gauge-fill {
+    width: 160px;
+    height: 160px;
+    border-radius: 50%;
+    border: 14px solid transparent;
+    border-top-color: var(--green);
+    border-left-color: var(--green);
+    position: absolute;
+    top: 0;
+    transform-origin: center;
+    transition: transform 1.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .gauge-value {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -1px;
+  }
+
+  .gauge-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-align: center;
+    letter-spacing: 0.05em;
+  }
+
+  /* LOADING */
+  .loading-overlay {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    display: none;
+  }
+
+  .spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid var(--border);
+    border-top-color: var(--polar);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .section-label {
+    font-size: 10px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 12px;
+    margin-top: 8px;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    header { padding: 16px 20px; }
+    #dashboard { padding: 20px 16px 40px; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .charts-grid { grid-template-columns: 1fr; }
+    .charts-grid-3 { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 480px) {
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loading">
+  <div style="text-align:center">
+    <div class="spinner" style="margin: 0 auto 16px"></div>
+    <div style="font-size:12px;color:var(--text-muted)">Fetching Polar data…</div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/></svg>
+    </div>
+    <div class="logo-text">POLAR <span>FLOW</span></div>
+  </div>
+  <div class="header-right">
+    <div class="last-sync" id="sync-info" style="display:none">
+      <span class="sync-dot"></span>SYNCED JUST NOW
+    </div>
+    <button class="btn btn-secondary" id="logout-btn" style="display:none;font-size:12px;padding:8px 14px;" onclick="logout()">Disconnect</button>
+  </div>
+</header>
+
+<!-- SETUP PANEL -->
+<div id="setup-panel">
+  <div class="setup-card">
+    <div class="setup-title">Connect your Polar account</div>
+    <div class="setup-subtitle">This dashboard reads your Polar Accesslink API. Follow the steps below to get your access token, then enter it to view your data.</div>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <h4>Create a Polar developer account</h4>
+          <p>Visit <a href="https://admin.polaraccesslink.com" target="_blank">admin.polaraccesslink.com</a> and sign in with your Polar account. Accept the API terms if prompted.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <h4>Register a new client application</h4>
+          <p>Click <strong>"New client"</strong>, give it any name (e.g. "My Dashboard"), and set the redirect URI to <code>http://localhost</code>. Note your <strong>Client ID</strong> and <strong>Client Secret</strong>.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <h4>Authorise & get an access token</h4>
+          <p>The easiest way: use the <a href="https://www.polaraccesslink.com/oauth2/authorization?response_type=code&client_id=YOUR_CLIENT_ID&redirect_uri=http://localhost&scope=accesslink.read_all" target="_blank">Polar OAuth2 flow</a> replacing <code>YOUR_CLIENT_ID</code>. After logging in you'll be redirected to localhost with a <code>?code=…</code> in the URL. Exchange that code for an access token via the Polar token endpoint, or use a tool like <a href="https://hoppscotch.io" target="_blank">Hoppscotch</a> / Postman. Full guide: <a href="https://www.polar.com/accesslink-api/#authentication" target="_blank">polar.com/accesslink-api</a>.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-content">
+          <h4>Register your user</h4>
+          <p>Call <code>POST /v3/users</code> with your token once to register yourself in Accesslink — required before any data endpoints work.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">5</div>
+        <div class="step-content">
+          <h4>Paste your token below</h4>
+          <p>Your token is stored only in your browser's memory for this session and never sent anywhere except Polar's API.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <div class="input-label">Bearer Access Token</div>
+      <div class="input-row">
+        <input type="password" id="token-input" placeholder="Paste your Polar access token here…" />
+        <button class="btn btn-primary" onclick="connectPolar()">Connect</button>
+      </div>
+    </div>
+    <div class="error-msg" id="error-msg"></div>
+
+    <div style="text-align:center;margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
+      <div style="font-size:11px;color:var(--text-muted);margin-bottom:12px">Don't have a token yet? Try a demo with sample data.</div>
+      <button class="btn btn-secondary" onclick="loadDemo()" style="font-size:13px">View Demo Dashboard</button>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+  <div class="filter-bar">
+    <div style="display:flex;align-items:center">
+      <span class="filter-label">Period</span>
+      <div class="filter-pills">
+        <button class="pill" onclick="setRange(7, this)">7d</button>
+        <button class="pill active" onclick="setRange(14, this)">14d</button>
+        <button class="pill" onclick="setRange(30, this)">30d</button>
+        <button class="pill" onclick="setRange(90, this)">3m</button>
+      </div>
+    </div>
+    <div class="user-badge">
+      <div class="user-avatar" id="user-avatar">P</div>
+      <span id="user-name">Polar User</span>
+    </div>
+  </div>
+
+  <!-- STAT CARDS -->
+  <div class="section-label">TODAY AT A GLANCE</div>
+  <div class="stats-grid">
+    <div class="stat-card" style="--accent-color: var(--polar)">
+      <div class="stat-label">Resting HR</div>
+      <div class="stat-value" id="rhr-val">–<span class="stat-unit">bpm</span></div>
+      <div class="stat-change" id="rhr-change"></div>
+    </div>
+    <div class="stat-card" style="--accent-color: var(--green)">
+      <div class="stat-label">HRV (RMSSD)</div>
+      <div class="stat-value" id="hrv-val">–<span class="stat-unit">ms</span></div>
+      <div class="stat-change" id="hrv-change"></div>
+    </div>
+    <div class="stat-card" style="--accent-color: var(--blue)">
+      <div class="stat-label">Steps Today</div>
+      <div class="stat-value" id="steps-val">–</div>
+      <div class="stat-change" id="steps-change"></div>
+    </div>
+    <div class="stat-card" style="--accent-color: var(--yellow)">
+      <div class="stat-label">Sleep Last Night</div>
+      <div class="stat-value" id="sleep-val">–<span class="stat-unit">h</span></div>
+      <div class="stat-change" id="sleep-change"></div>
+    </div>
+  </div>
+
+  <!-- CHARTS ROW 1 -->
+  <div class="section-label" style="margin-top:8px">HEART RATE OVER TIME</div>
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Average Heart Rate</div>
+          <div class="chart-subtitle">Daily resting HR across selected period</div>
+        </div>
+        <div class="chart-badge" id="avg-hr-badge">– bpm avg</div>
+      </div>
+      <div class="chart-container" style="height:200px">
+        <canvas id="hrChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">HRV Trend</div>
+          <div class="chart-subtitle">RMSSD over time</div>
+        </div>
+      </div>
+      <div class="hrv-gauge">
+        <div class="gauge-wrap">
+          <div class="gauge-arc"></div>
+          <div class="gauge-fill" id="gauge-fill"></div>
+          <div class="gauge-value" id="gauge-value">–</div>
+        </div>
+        <div class="gauge-label">CURRENT HRV (ms)</div>
+      </div>
+      <div class="chart-container" style="height:100px;margin-top:8px">
+        <canvas id="hrvChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHARTS ROW 2 -->
+  <div class="section-label">ACTIVITY & STEPS</div>
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Daily Steps</div>
+          <div class="chart-subtitle">Goal: 10,000 steps/day</div>
+        </div>
+        <div class="chart-badge" id="avg-steps-badge">– avg</div>
+      </div>
+      <div class="chart-container" style="height:200px">
+        <canvas id="stepsChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Activity Calories</div>
+          <div class="chart-subtitle">Active kcal burned daily</div>
+        </div>
+      </div>
+      <div class="chart-container" style="height:200px">
+        <canvas id="calChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLEEP ROW -->
+  <div class="section-label">SLEEP</div>
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Sleep Duration</div>
+          <div class="chart-subtitle">Last 7 nights</div>
+        </div>
+        <div class="chart-badge" id="avg-sleep-badge">– h avg</div>
+      </div>
+      <div class="sleep-grid" id="sleep-bars"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Sleep Score Trend</div>
+          <div class="chart-subtitle">Polar sleep quality score</div>
+        </div>
+      </div>
+      <div class="chart-container" style="height:180px">
+        <canvas id="sleepScoreChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────
+//  GLOBALS
+// ─────────────────────────────────────────
+let accessToken = null;
+let charts = {};
+let currentRange = 14;
+let dataCache = {};
+
+// ─────────────────────────────────────────
+//  CONNECT / LOGOUT
+// ─────────────────────────────────────────
+async function connectPolar() {
+  const token = document.getElementById('token-input').value.trim();
+  if (!token) return showError('Please paste your access token.');
+  accessToken = token;
+  showLoading(true);
+  try {
+    // Try to get user info to validate token
+    const userId = await getUserId();
+    if (!userId) throw new Error('Could not retrieve user ID');
+    showDashboard({});
+    await loadData(currentRange);
+  } catch (e) {
+    showLoading(false);
+    showError('Could not connect: ' + (e.message || 'Invalid token or proxy not running on port 3001.'));
+    accessToken = null;
+  }
+}
+
+function logout() {
+  accessToken = null;
+  dataCache = {};
+  document.getElementById('setup-panel').style.display = 'block';
+  document.getElementById('dashboard').style.display = 'none';
+  document.getElementById('logout-btn').style.display = 'none';
+  document.getElementById('sync-info').style.display = 'none';
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-msg');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+function showLoading(show) {
+  document.getElementById('loading').style.display = show ? 'flex' : 'none';
+}
+
+function showDashboard(user) {
+  document.getElementById('setup-panel').style.display = 'none';
+  document.getElementById('dashboard').style.display = 'block';
+  document.getElementById('logout-btn').style.display = 'inline-block';
+  document.getElementById('sync-info').style.display = 'block';
+  if (user && user['first-name']) {
+    const name = user['first-name'] + ' ' + (user['last-name'] || '');
+    document.getElementById('user-name').textContent = name;
+    document.getElementById('user-avatar').textContent = user['first-name'][0].toUpperCase();
+  }
+}
+
+// ─────────────────────────────────────────
+//  POLAR API HELPERS
+// ─────────────────────────────────────────
+async function polarGet(path) {
+  const res = await fetch('https://chute-implosion-doozy.ngrok-free.dev' + path, {
+    headers: { 'Authorization': 'Bearer ' + accessToken, 'Accept': 'application/json' }
+  });
+  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+  return res.json();
+}
+
+function dateStr(d) {
+  return d.toISOString().split('T')[0];
+}
+
+function daysAgo(n) {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return d;
+}
+
+// ─────────────────────────────────────────
+//  DATA LOADING
+// ─────────────────────────────────────────
+async function loadData(days) {
+  showLoading(true);
+  try {
+    const userId = await getUserId();
+    const from = dateStr(daysAgo(days));
+    const to = dateStr(new Date());
+
+    const [activity, sleep] = await Promise.allSettled([
+      polarGet(`/v3/users/${userId}/activity-transactions`).then(t => {
+        if (!t || !t['transaction-id']) return [];
+        return polarGet(`/v3/users/${userId}/activity-transactions/${t['transaction-id']}`);
+      }),
+      polarGet(`/v3/users/${userId}/sleep`).catch(() => ({ nights: [] }))
+    ]);
+
+    const actData = activity.value || [];
+    const sleepData = sleep.value?.nights || sleep.value?.['sleep'] || [];
+
+    renderAll(actData, sleepData, days);
+  } catch(e) {
+    console.error(e);
+  }
+  showLoading(false);
+}
+
+async function getUserId() {
+  if (dataCache.userId) return dataCache.userId;
+  // Extract user id from JWT token payload
+  try {
+    const parts = accessToken.split('.');
+    if (parts.length === 3) {
+      const payload = JSON.parse(atob(parts[1]));
+      const uid = payload.sub || payload.user_id || payload.id;
+      if (uid) { dataCache.userId = String(uid); return dataCache.userId; }
+    }
+  } catch(e) {}
+  throw new Error('Could not extract user ID from token. Make sure you pasted the full access token.');
+}
+
+// ─────────────────────────────────────────
+//  RANGE FILTER
+// ─────────────────────────────────────────
+function setRange(days, el) {
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  currentRange = days;
+  if (accessToken) loadData(days);
+}
+
+// ─────────────────────────────────────────
+//  CHART CONFIG
+// ─────────────────────────────────────────
+Chart.defaults.color = '#5a6478';
+Chart.defaults.font.family = "'DM Mono', monospace";
+Chart.defaults.font.size = 11;
+
+const baseLineOpts = (color, fill=false) => ({
+  borderColor: color,
+  backgroundColor: fill ? color + '18' : 'transparent',
+  borderWidth: 2,
+  tension: 0.45,
+  pointRadius: 3,
+  pointHoverRadius: 5,
+  pointBackgroundColor: color,
+  fill: fill,
+});
+
+function mkChart(id, type, labels, datasets, opts={}) {
+  if (charts[id]) charts[id].destroy();
+  const ctx = document.getElementById(id).getContext('2d');
+  charts[id] = new Chart(ctx, {
+    type,
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#181c22',
+          borderColor: '#1e242e',
+          borderWidth: 1,
+          titleColor: '#e2e8f0',
+          bodyColor: '#8892a4',
+          padding: 10,
+        }
+      },
+      scales: {
+        x: { grid: { color: '#1e242e' }, ticks: { maxTicksLimit: 8 } },
+        y: { grid: { color: '#1e242e' }, ...opts.y }
+      },
+      ...opts.extra
+    }
+  });
+}
+
+// ─────────────────────────────────────────
+//  RENDER
+// ─────────────────────────────────────────
+function renderAll(actData, sleepData, days) {
+  // Build daily timeseries from whatever Polar returns
+  const hrSeries = buildSeries(actData, 'heart-rate', days);
+  const stepSeries = buildSeries(actData, 'steps', days);
+  const calSeries = buildSeries(actData, 'active-calories', days);
+  const sleepSeries = buildSleepSeries(sleepData, days);
+  const hervSeries = buildSeries(actData, 'hrv-rmssd', days);
+
+  const labels = hrSeries.map(d => d.date.slice(5));
+
+  // HR Chart
+  mkChart('hrChart', 'line', labels, [{
+    ...baseLineOpts('#e8304a', true),
+    label: 'Resting HR',
+    data: hrSeries.map(d => d.value)
+  }], { y: { min: 40 } });
+
+  // Avg badge
+  const hrVals = hrSeries.map(d=>d.value).filter(Boolean);
+  const avgHr = hrVals.length ? Math.round(hrVals.reduce((a,b)=>a+b,0)/hrVals.length) : '–';
+  document.getElementById('avg-hr-badge').textContent = avgHr + ' bpm avg';
+
+  // Steps Chart
+  mkChart('stepsChart', 'bar', labels, [{
+    label: 'Steps',
+    data: stepSeries.map(d => d.value),
+    backgroundColor: stepSeries.map(d => d.value >= 10000 ? '#2ecc8a40' : '#3a9eff30'),
+    borderColor: stepSeries.map(d => d.value >= 10000 ? '#2ecc8a' : '#3a9eff'),
+    borderWidth: 1.5,
+    borderRadius: 4,
+  }]);
+
+  const stepVals = stepSeries.map(d=>d.value).filter(Boolean);
+  const avgSteps = stepVals.length ? Math.round(stepVals.reduce((a,b)=>a+b,0)/stepVals.length) : '–';
+  document.getElementById('avg-steps-badge').textContent = (typeof avgSteps === 'number' ? avgSteps.toLocaleString() : '–') + ' avg';
+
+  // Cal Chart
+  mkChart('calChart', 'bar', labels, [{
+    label: 'Active kcal',
+    data: calSeries.map(d => d.value),
+    backgroundColor: '#f5c54225',
+    borderColor: '#f5c542',
+    borderWidth: 1.5,
+    borderRadius: 4,
+  }]);
+
+  // HRV trend
+  const sleep7 = sleepSeries.slice(-7);
+  const sleepLabels = sleep7.map(d => d.date.slice(5));
+  mkChart('hrvChart', 'line', sleepLabels, [{
+    ...baseLineOpts('#2ecc8a', true),
+    label: 'HRV',
+    data: hervSeries.slice(-7).map(d => d.value)
+  }], { extra: { scales: { x: { display: false }, y: { display: false } } } });
+
+  // Sleep score chart
+  mkChart('sleepScoreChart', 'line', sleepLabels, [{
+    ...baseLineOpts('#3a9eff', true),
+    label: 'Sleep score',
+    data: sleep7.map(d => d.score || null)
+  }], { y: { min: 0, max: 100 } });
+
+  // Sleep bars
+  renderSleepBars(sleep7);
+
+  // Stat cards
+  const today = hrSeries[hrSeries.length - 1];
+  const yesterday = hrSeries[hrSeries.length - 2];
+  updateStat('rhr', today?.value, yesterday?.value, 'bpm', true);
+
+  const todayHrv = hervSeries[hervSeries.length - 1];
+  const yestHrv = hervSeries[hervSeries.length - 2];
+  updateStat('hrv', todayHrv?.value, yestHrv?.value, 'ms', false);
+
+  const todaySteps = stepSeries[stepSeries.length - 1];
+  const yestSteps = stepSeries[stepSeries.length - 2];
+  updateStatRaw('steps', todaySteps?.value?.toLocaleString(), yestSteps?.value);
+
+  const lastSleep = sleep7[sleep7.length - 1];
+  const prevSleep = sleep7[sleep7.length - 2];
+  updateStat('sleep', lastSleep?.hours, prevSleep?.hours, 'h', false);
+
+  // HRV gauge
+  if (todayHrv?.value) setGauge(todayHrv.value, 100);
+  document.getElementById('hrv-val').innerHTML = (todayHrv?.value || '–') + '<span class="stat-unit">ms</span>';
+
+  // Avg sleep badge
+  const sleepH = sleep7.map(d=>d.hours).filter(Boolean);
+  const avgSleep = sleepH.length ? (sleepH.reduce((a,b)=>a+b,0)/sleepH.length).toFixed(1) : '–';
+  document.getElementById('avg-sleep-badge').textContent = avgSleep + ' h avg';
+
+  showLoading(false);
+}
+
+function updateStat(id, val, prev, unit, lowerIsBetter) {
+  const el = document.getElementById(id + '-val');
+  const chEl = document.getElementById(id + '-change');
+  el.innerHTML = (val || '–') + `<span class="stat-unit">${unit}</span>`;
+  if (val && prev) {
+    const diff = val - prev;
+    const better = lowerIsBetter ? diff < 0 : diff > 0;
+    chEl.innerHTML = `<span class="${better ? 'up' : 'down'}">${diff > 0 ? '+' : ''}${diff} ${unit} vs yesterday</span>`;
+  }
+}
+
+function updateStatRaw(id, display, prev) {
+  document.getElementById(id + '-val').textContent = display || '–';
+}
+
+function setGauge(value, max) {
+  document.getElementById('gauge-value').textContent = value;
+  const pct = Math.min(value / max, 1);
+  // Arc goes 225deg → fills 270deg total
+  const angle = 225 + pct * 270;
+  document.getElementById('gauge-fill').style.transform = `rotate(${angle}deg)`;
+}
+
+// ─────────────────────────────────────────
+//  DATA BUILDERS (from Polar or demo)
+// ─────────────────────────────────────────
+function buildSeries(data, field, days) {
+  const out = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const d = daysAgo(i);
+    const ds = dateStr(d);
+    const found = Array.isArray(data) && data.find(e => e.date === ds || e['created'] === ds);
+    out.push({ date: ds, value: found ? (found[field] || found['summary']?.[field] || null) : null });
+  }
+  return out;
+}
+
+function buildSleepSeries(data, days) {
+  const out = [];
+  for (let i = Math.min(days, 14) - 1; i >= 0; i--) {
+    const ds = dateStr(daysAgo(i));
+    const found = Array.isArray(data) && data.find(e => (e.date || e['sleep-start-time'] || '').startsWith(ds));
+    out.push({
+      date: ds,
+      hours: found ? ((found['total-sleep-time'] || found.duration || 0) / 3600).toFixed(1) * 1 : null,
+      score: found ? (found['sleep-score'] || found.score || null) : null
+    });
+  }
+  return out;
+}
+
+function renderSleepBars(sleep7) {
+  const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const container = document.getElementById('sleep-bars');
+  container.innerHTML = '';
+  sleep7.forEach(d => {
+    const dayName = days[new Date(d.date).getDay()];
+    const hrs = d.hours || 0;
+    const pct = Math.min(hrs / 10, 1) * 100;
+    const color = hrs >= 7 ? '#2ecc8a' : hrs >= 6 ? '#f5c542' : '#e8304a';
+    container.innerHTML += `
+      <div class="sleep-day">
+        <div class="sleep-bar-wrap">
+          <div class="sleep-bar" style="height:${pct}%;background:${color}"></div>
+        </div>
+        <div class="sleep-day-label">${dayName}</div>
+        <div class="sleep-hours">${hrs || '–'}h</div>
+      </div>`;
+  });
+}
+
+// ─────────────────────────────────────────
+//  DEMO MODE
+// ─────────────────────────────────────────
+function loadDemo() {
+  showDashboard({ 'first-name': 'Demo', 'last-name': 'User' });
+  renderDemo(currentRange);
+}
+
+function renderDemo(days) {
+  const labels = [];
+  const hr = [], hrv = [], steps = [], cals = [], sleepH = [], sleepScore = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const d = daysAgo(i);
+    labels.push(dateStr(d).slice(5));
+    hr.push(52 + Math.round(Math.sin(i * 0.4) * 5 + Math.random() * 4));
+    hrv.push(48 + Math.round(Math.cos(i * 0.3) * 12 + Math.random() * 8));
+    steps.push(Math.round(7000 + Math.random() * 6000));
+    cals.push(Math.round(250 + Math.random() * 300));
+    sleepH.push(+(6 + Math.random() * 2).toFixed(1));
+    sleepScore.push(Math.round(65 + Math.random() * 30));
+  }
+
+  // Stat cards
+  document.getElementById('rhr-val').innerHTML = `${hr[hr.length-1]}<span class="stat-unit">bpm</span>`;
+  document.getElementById('hrv-val').innerHTML = `${hrv[hrv.length-1]}<span class="stat-unit">ms</span>`;
+  document.getElementById('steps-val').textContent = steps[steps.length-1].toLocaleString();
+  document.getElementById('sleep-val').innerHTML = `${sleepH[sleepH.length-1]}<span class="stat-unit">h</span>`;
+
+  const hrDiff = hr[hr.length-1] - hr[hr.length-2];
+  document.getElementById('rhr-change').innerHTML = `<span class="${hrDiff < 0 ? 'up' : 'down'}">${hrDiff > 0 ? '+' : ''}${hrDiff} bpm vs yesterday</span>`;
+  const hrvDiff = hrv[hrv.length-1] - hrv[hrv.length-2];
+  document.getElementById('hrv-change').innerHTML = `<span class="${hrvDiff > 0 ? 'up' : 'down'}">${hrvDiff > 0 ? '+' : ''}${hrvDiff} ms vs yesterday</span>`;
+
+  document.getElementById('avg-hr-badge').textContent = Math.round(hr.reduce((a,b)=>a+b)/hr.length) + ' bpm avg';
+  document.getElementById('avg-steps-badge').textContent = Math.round(steps.reduce((a,b)=>a+b)/steps.length).toLocaleString() + ' avg';
+  document.getElementById('avg-sleep-badge').textContent = (sleepH.reduce((a,b)=>a+b)/sleepH.length).toFixed(1) + ' h avg';
+
+  setGauge(hrv[hrv.length-1], 100);
+
+  mkChart('hrChart', 'line', labels, [{
+    ...baseLineOpts('#e8304a', true),
+    label: 'Resting HR',
+    data: hr
+  }], { y: { min: 40 } });
+
+  mkChart('hrvChart', 'line', labels.slice(-7), [{
+    ...baseLineOpts('#2ecc8a', true),
+    label: 'HRV',
+    data: hrv.slice(-7)
+  }], { extra: { scales: { x: { display: false }, y: { display: false } } } });
+
+  mkChart('stepsChart', 'bar', labels, [{
+    label: 'Steps',
+    data: steps,
+    backgroundColor: steps.map(s => s >= 10000 ? '#2ecc8a40' : '#3a9eff30'),
+    borderColor: steps.map(s => s >= 10000 ? '#2ecc8a' : '#3a9eff'),
+    borderWidth: 1.5,
+    borderRadius: 4,
+  }]);
+
+  mkChart('calChart', 'bar', labels, [{
+    label: 'Active kcal',
+    data: cals,
+    backgroundColor: '#f5c54225',
+    borderColor: '#f5c542',
+    borderWidth: 1.5,
+    borderRadius: 4,
+  }]);
+
+  mkChart('sleepScoreChart', 'line', labels.slice(-7), [{
+    ...baseLineOpts('#3a9eff', true),
+    label: 'Sleep score',
+    data: sleepScore.slice(-7)
+  }], { y: { min: 0, max: 100 } });
+
+  // Sleep bars
+  const daysArr = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const container = document.getElementById('sleep-bars');
+  container.innerHTML = '';
+  labels.slice(-7).forEach((lbl, i) => {
+    const hrs = sleepH[sleepH.length - 7 + i];
+    const pct = Math.min(hrs / 10, 1) * 100;
+    const color = hrs >= 7 ? '#2ecc8a' : hrs >= 6 ? '#f5c542' : '#e8304a';
+    const dayIdx = (new Date().getDay() - 6 + i + 70) % 7;
+    container.innerHTML += `
+      <div class="sleep-day">
+        <div class="sleep-bar-wrap">
+          <div class="sleep-bar" style="height:${pct}%;background:${color}"></div>
+        </div>
+        <div class="sleep-day-label">${daysArr[dayIdx]}</div>
+        <div class="sleep-hours">${hrs}h</div>
+      </div>`;
+  });
+}
+</script>
+</body>
+</html>

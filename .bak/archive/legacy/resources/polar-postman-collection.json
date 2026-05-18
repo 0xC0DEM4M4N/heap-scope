@@ -1,0 +1,443 @@
+{
+  "info": {
+    "name": "Polar AccessLink API",
+    "description": "Polar AccessLink API v3 endpoints — set the `access_token` collection variable to your Bearer token.\n\nThe collection is split into two folders:\n- **Polar API (Direct)** — hits polaraccesslink.com directly\n- **Local Proxy** — hits the Express server on localhost:3001",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "access_token",
+      "value": "a7c3d25babea723439fb9d983fccbc66",
+      "type": "string",
+      "description": "Your Polar AccessLink Bearer token"
+    },
+    {
+      "key": "polar_base",
+      "value": "https://www.polaraccesslink.com/v3",
+      "type": "string"
+    },
+    {
+      "key": "local_base",
+      "value": "http://localhost:3001/api",
+      "type": "string"
+    },
+    {
+      "key": "date",
+      "value": "2026-04-22",
+      "type": "string",
+      "description": "A specific date in YYYY-MM-DD format"
+    },
+    {
+      "key": "from_date",
+      "value": "2026-03-25",
+      "type": "string",
+      "description": "Start date for range queries"
+    },
+    {
+      "key": "to_date",
+      "value": "2026-04-22",
+      "type": "string",
+      "description": "End date for range queries"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Polar API (Direct)",
+      "item": [
+        {
+          "name": "Users",
+          "item": [
+            {
+              "name": "Register User",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"member-id\": \"polar-dashboard-user\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": { "raw": "{{polar_base}}/users", "host": ["{{polar_base}}"], "path": ["users"] },
+                "description": "Register the user with your AccessLink client. Required once per user. 409 means already registered (that's fine)."
+              }
+            },
+            {
+              "name": "Get User Info",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Accept", "value": "application/json" }],
+                "url": { "raw": "{{polar_base}}/users/{{user_id}}", "host": ["{{polar_base}}"], "path": ["users", "{{user_id}}"] },
+                "description": "Get basic user information. Requires user-id (e.g. 21858913)."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sleep",
+          "item": [
+            {
+              "name": "List Sleep (last 28 days)",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Accept", "value": "application/json" }],
+                "url": { "raw": "{{polar_base}}/users/sleep", "host": ["{{polar_base}}"], "path": ["users", "sleep"] },
+                "description": "Returns all sleep data from the last 28 days. Response shape: { nights: [ { date, sleep_score, light_sleep, deep_sleep, rem_sleep, ... } ] }"
+              }
+            },
+            {
+              "name": "Get Sleep for Date",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Accept", "value": "application/json" }],
+                "url": {
+                  "raw": "{{polar_base}}/users/sleep/{{date}}",
+                  "host": ["{{polar_base}}"],
+                  "path": ["users", "sleep", "{{date}}"]
+                },
+                "description": "Get sleep data for a specific date. 404 = no data for that date."
+              }
+            },
+            {
+              "name": "Get Available Sleep Times",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Accept", "value": "application/json" }],
+                "url": { "raw": "{{polar_base}}/users/sleep/available", "host": ["{{polar_base}}"], "path": ["users", "sleep", "available"] },
+                "description": "Returns dates with sleep data available in the last 28 days."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Nightly Recharge (HRV)",
+          "item": [
+            {
+              "name": "List Nightly Recharges (last 28 days)",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Accept", "value": "application/json" }],
+                "url": { "raw": "{{polar_base}}/users/nightly-recharge", "host": ["{{polar_base}}"], "path": ["users", "nightly-recharge"] },
+                "description": "Returns all nightly recharge data from the last 28 days. Includes HRV (heart_rate_variability_avg), ANS charge, breathing rate."
+              }
+            },
+            {
+              "name": "Get Nightly Recharge for Date",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Accept", "value": "application/json" }],
+                "url": {
+                  "raw": "{{polar_base}}/users/nightly-recharge/{{date}}",
+                  "host": ["{{polar_base}}"],
+                  "path": ["users", "nightly-recharge", "{{date}}"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Daily Activity",
+          "item": [
+            {
+              "name": "List Activities (last 28 days)",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Accept", "value": "application/json" }],
+                "url": { "raw": "{{polar_base}}/users/activities", "host": ["{{polar_base}}"], "path": ["users", "activities"] },
+                "description": "Returns all daily activity summaries from the last 28 days. Fields: steps, active_calories, active_duration, daily_activity, distance_from_steps."
+              }
+            },
+            {
+              "name": "Get Activity for Date",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Accept", "value": "application/json" }],
+                "url": {
+                  "raw": "{{polar_base}}/users/activities/{{date}}",
+                  "host": ["{{polar_base}}"],
+                  "path": ["users", "activities", "{{date}}"]
+                },
+                "description": "Get activity summary for a specific date. 204 = no data for that date."
+              }
+            },
+            {
+              "name": "List Activities for Date Range",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Accept", "value": "application/json" }],
+                "url": {
+                  "raw": "{{polar_base}}/users/activities/?from={{from_date}}&to={{to_date}}",
+                  "host": ["{{polar_base}}"],
+                  "path": ["users", "activities", ""],
+                  "query": [
+                    { "key": "from", "value": "{{from_date}}" },
+                    { "key": "to", "value": "{{to_date}}" }
+                  ]
+                },
+                "description": "Max range = 28 days. from date cannot be older than 365 days."
+              }
+            },
+            {
+              "name": "Get Activity Samples for Date",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Accept", "value": "application/json" }],
+                "url": {
+                  "raw": "{{polar_base}}/users/activities/samples/{{date}}",
+                  "host": ["{{polar_base}}"],
+                  "path": ["users", "activities", "samples", "{{date}}"]
+                },
+                "description": "Returns step samples and activity zone samples for a specific date."
+              }
+            },
+            {
+              "name": "List Activity Samples (last 28 days)",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Accept", "value": "application/json" }],
+                "url": { "raw": "{{polar_base}}/users/activities/samples", "host": ["{{polar_base}}"], "path": ["users", "activities", "samples"] }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Heart Rate",
+          "item": [
+            {
+              "name": "Continuous Heart Rate for Date",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Accept", "value": "application/json" }],
+                "url": {
+                  "raw": "{{polar_base}}/users/continuous-heart-rate/{{date}}",
+                  "host": ["{{polar_base}}"],
+                  "path": ["users", "continuous-heart-rate", "{{date}}"]
+                },
+                "description": "5-minute average HR samples for a given date. 404 = no data."
+              }
+            },
+            {
+              "name": "Continuous Heart Rate for Range",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Accept", "value": "application/json" }],
+                "url": {
+                  "raw": "{{polar_base}}/users/continuous-heart-rate?from={{from_date}}&to={{to_date}}",
+                  "host": ["{{polar_base}}"],
+                  "path": ["users", "continuous-heart-rate"],
+                  "query": [
+                    { "key": "from", "value": "{{from_date}}" },
+                    { "key": "to", "value": "{{to_date}}" }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Exercises",
+          "item": [
+            {
+              "name": "List Exercises (last 30 days)",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Accept", "value": "application/json" }],
+                "url": { "raw": "{{polar_base}}/exercises", "host": ["{{polar_base}}"], "path": ["exercises"] },
+                "description": "Returns exercises from the last 30 days uploaded to Polar Flow."
+              }
+            },
+            {
+              "name": "List Exercises with Samples & Zones",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Accept", "value": "application/json" }],
+                "url": {
+                  "raw": "{{polar_base}}/exercises?samples=true&zones=true",
+                  "host": ["{{polar_base}}"],
+                  "path": ["exercises"],
+                  "query": [
+                    { "key": "samples", "value": "true" },
+                    { "key": "zones", "value": "true" }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cardio Load",
+          "item": [
+            {
+              "name": "List Cardio Loads (last 28 days)",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Accept", "value": "application/json" }],
+                "url": { "raw": "{{polar_base}}/users/cardio-load/", "host": ["{{polar_base}}"], "path": ["users", "cardio-load", ""] },
+                "description": "Returns cardio load data (TRIMP-based). Fields: date, cardio_load, strain, tolerance, cardio_load_ratio."
+              }
+            },
+            {
+              "name": "Get Cardio Load for Date",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Accept", "value": "application/json" }],
+                "url": {
+                  "raw": "{{polar_base}}/users/cardio-load/{{date}}",
+                  "host": ["{{polar_base}}"],
+                  "path": ["users", "cardio-load", "{{date}}"]
+                }
+              }
+            },
+            {
+              "name": "Get Cardio Load for Date Range",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Accept", "value": "application/json" }],
+                "url": {
+                  "raw": "{{polar_base}}/users/cardio-load/date?from={{from_date}}&to={{to_date}}",
+                  "host": ["{{polar_base}}"],
+                  "path": ["users", "cardio-load", "date"],
+                  "query": [
+                    { "key": "from", "value": "{{from_date}}" },
+                    { "key": "to", "value": "{{to_date}}" }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Local Proxy (localhost:3001)",
+      "description": "Requests through the Express middleware server. Pass your token as a Bearer Authorization header.",
+      "item": [
+        {
+          "name": "Register User",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"memberId\": \"polar-dashboard-user\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{local_base}}/register", "host": ["{{local_base}}"], "path": ["register"] }
+          }
+        },
+        {
+          "name": "Get Sleep (last 28 days)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{local_base}}/sleep", "host": ["{{local_base}}"], "path": ["sleep"] }
+          }
+        },
+        {
+          "name": "Get Sleep for Date",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{local_base}}/sleep?date={{date}}",
+              "host": ["{{local_base}}"],
+              "path": ["sleep"],
+              "query": [{ "key": "date", "value": "{{date}}" }]
+            }
+          }
+        },
+        {
+          "name": "Get Nightly Recharge (last 28 days)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{local_base}}/nightly-recharge", "host": ["{{local_base}}"], "path": ["nightly-recharge"] }
+          }
+        },
+        {
+          "name": "Get Nightly Recharge for Date",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{local_base}}/nightly-recharge?date={{date}}",
+              "host": ["{{local_base}}"],
+              "path": ["nightly-recharge"],
+              "query": [{ "key": "date", "value": "{{date}}" }]
+            }
+          }
+        },
+        {
+          "name": "Get Heart Rate for Date",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{local_base}}/heart-rate?date={{date}}",
+              "host": ["{{local_base}}"],
+              "path": ["heart-rate"],
+              "query": [{ "key": "date", "value": "{{date}}" }]
+            }
+          }
+        },
+        {
+          "name": "Get Activity (last 28 days)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{local_base}}/activity?days=28",
+              "host": ["{{local_base}}"],
+              "path": ["activity"],
+              "query": [{ "key": "days", "value": "28" }]
+            }
+          }
+        },
+        {
+          "name": "Get Activity for Date",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{local_base}}/activity?date={{date}}",
+              "host": ["{{local_base}}"],
+              "path": ["activity"],
+              "query": [{ "key": "date", "value": "{{date}}" }]
+            }
+          }
+        },
+        {
+          "name": "Get Exercises",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{local_base}}/exercises", "host": ["{{local_base}}"], "path": ["exercises"] }
+          }
+        },
+        {
+          "name": "Get Cardio Load",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{local_base}}/cardio-load", "host": ["{{local_base}}"], "path": ["cardio-load"] }
+          }
+        }
+      ]
+    }
+  ]
+}

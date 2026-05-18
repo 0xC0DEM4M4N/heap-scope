@@ -1,0 +1,192 @@
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+.lp{font-family:'DM Sans',sans-serif;background:#0c0c14;color:#fff;max-width:680px}
+.nav{display:flex;justify-content:space-between;align-items:center;padding:20px 32px;border-bottom:0.5px solid rgba(255,255,255,0.08)}
+.nav-logo{display:flex;align-items:center;gap:10px}
+.nav-wordmark{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:#fff;letter-spacing:-0.02em}
+.nav-wordmark span.dot{color:#5DCAA5}
+.nav-wordmark span.is{color:#fff;opacity:0.35}
+.nav-links{display:flex;gap:24px;align-items:center}
+.nav-links a{font-size:13px;color:rgba(255,255,255,0.5);text-decoration:none;transition:color 0.2s}
+.nav-links a:hover{color:#fff}
+.nav-cta{background:#5DCAA5;color:#0c0c14;font-size:13px;font-weight:500;padding:8px 18px;border-radius:20px;text-decoration:none;font-family:'DM Sans',sans-serif}
+.hero{padding:60px 32px 48px;position:relative}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(93,202,165,0.1);border:0.5px solid rgba(93,202,165,0.3);color:#5DCAA5;font-size:11px;font-weight:500;padding:5px 12px;border-radius:20px;margin-bottom:24px;letter-spacing:0.05em;text-transform:uppercase}
+.hero-badge-dot{width:6px;height:6px;border-radius:50%;background:#5DCAA5}
+.hero h1{font-family:'Playfair Display',serif;font-size:48px;font-weight:700;line-height:1.1;letter-spacing:-0.02em;margin-bottom:20px;max-width:520px}
+.hero h1 em{color:#5DCAA5;font-style:normal}
+.hero p{font-size:16px;color:rgba(255,255,255,0.55);line-height:1.7;max-width:420px;margin-bottom:32px;font-weight:300}
+.hero-actions{display:flex;gap:12px;align-items:center;margin-bottom:48px}
+.btn-primary{background:#5DCAA5;color:#0c0c14;font-size:14px;font-weight:500;padding:12px 24px;border-radius:24px;text-decoration:none;font-family:'DM Sans',sans-serif}
+.btn-ghost{color:rgba(255,255,255,0.6);font-size:14px;display:flex;align-items:center;gap:6px;text-decoration:none}
+.btn-ghost:hover{color:#fff}
+.hero-screen{background:#13131e;border:0.5px solid rgba(255,255,255,0.08);border-radius:16px;padding:20px;margin:0 0 0 0}
+.screen-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.screen-title{font-family:'Playfair Display',serif;font-size:15px;color:#fff}
+.screen-date{font-size:11px;color:rgba(255,255,255,0.35)}
+.readiness{background:#0f1f1a;border:0.5px solid rgba(93,202,165,0.2);border-radius:12px;padding:16px;margin-bottom:12px}
+.readiness-label{font-size:10px;color:#5DCAA5;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:6px}
+.readiness-title{font-size:20px;font-weight:500;color:#fff;margin-bottom:2px}
+.readiness-sub{font-size:11px;color:rgba(255,255,255,0.4)}
+.pulse-line{margin-top:14px}
+.metrics{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+.metric{background:#13131e;border:0.5px solid rgba(255,255,255,0.07);border-radius:10px;padding:10px;text-align:center}
+.metric-val{font-size:18px;font-weight:500;color:#fff}
+.metric-lbl{font-size:10px;color:rgba(255,255,255,0.35);margin-top:2px}
+.metric-dot{width:5px;height:5px;border-radius:50%;margin:0 auto 6px}
+.activity{background:#13131e;border:0.5px solid rgba(255,255,255,0.07);border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.activity-name{font-size:12px;color:#fff;margin-bottom:2px}
+.activity-meta{font-size:10px;color:rgba(255,255,255,0.35)}
+.zone-badge{font-size:10px;font-weight:500;padding:3px 8px;border-radius:10px}
+.z1{background:rgba(15,110,86,0.4);color:#5DCAA5}
+.z3{background:rgba(113,43,19,0.5);color:#F5C4B3}
+.divider{height:0.5px;background:rgba(255,255,255,0.06);margin:0 32px}
+.features{padding:48px 32px}
+.section-label{font-size:10px;color:#5DCAA5;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:16px}
+.features h2{font-family:'Playfair Display',serif;font-size:32px;font-weight:700;line-height:1.15;margin-bottom:12px;letter-spacing:-0.01em}
+.features-sub{font-size:14px;color:rgba(255,255,255,0.45);line-height:1.7;margin-bottom:36px;font-weight:300}
+.feature-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.feature-card{background:#13131e;border:0.5px solid rgba(255,255,255,0.07);border-radius:14px;padding:20px}
+.feature-icon{width:36px;height:36px;border-radius:10px;background:rgba(93,202,165,0.1);display:flex;align-items:center;justify-content:center;margin-bottom:14px;font-size:18px;color:#5DCAA5}
+.feature-title{font-size:14px;font-weight:500;color:#fff;margin-bottom:6px}
+.feature-desc{font-size:12px;color:rgba(255,255,255,0.4);line-height:1.6}
+.pricing{padding:48px 32px;background:#0f0f19;border-top:0.5px solid rgba(255,255,255,0.06);border-bottom:0.5px solid rgba(255,255,255,0.06)}
+.pricing h2{font-family:'Playfair Display',serif;font-size:32px;font-weight:700;letter-spacing:-0.01em;margin-bottom:8px}
+.pricing-sub{font-size:14px;color:rgba(255,255,255,0.4);margin-bottom:32px;font-weight:300}
+.plan-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.plan{background:#13131e;border:0.5px solid rgba(255,255,255,0.08);border-radius:14px;padding:20px}
+.plan.pro{border:1px solid rgba(93,202,165,0.4)}
+.plan-badge{font-size:10px;font-weight:500;background:rgba(93,202,165,0.15);color:#5DCAA5;padding:3px 10px;border-radius:10px;display:inline-block;margin-bottom:12px;letter-spacing:0.05em}
+.plan-name{font-size:16px;font-weight:500;color:#fff;margin-bottom:4px}
+.plan-price{font-size:28px;font-weight:700;font-family:'Playfair Display',serif;color:#fff;margin-bottom:4px}
+.plan-price span{font-size:13px;font-weight:400;color:rgba(255,255,255,0.35);font-family:'DM Sans',sans-serif}
+.plan-desc{font-size:11px;color:rgba(255,255,255,0.35);margin-bottom:16px;line-height:1.5}
+.plan-feature{font-size:11px;color:rgba(255,255,255,0.5);display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.plan-feature-check{color:#5DCAA5;font-size:13px}
+.footer{padding:32px;display:flex;justify-content:space-between;align-items:center}
+.footer-logo{font-family:'Playfair Display',serif;font-size:16px;color:rgba(255,255,255,0.3)}
+.footer-logo span.dot{color:rgba(93,202,165,0.5)}
+.footer-logo span.is{opacity:0.4}
+.footer-copy{font-size:11px;color:rgba(255,255,255,0.2)}
+</style>
+
+<div class="lp">
+  <nav class="nav">
+    <div class="nav-logo">
+      <svg width="28" height="28" viewBox="0 0 28 28">
+        <rect width="28" height="28" rx="6" fill="#0f0f1a"/>
+        <line x1="3" y1="10" x2="11" y2="10" stroke="#5DCAA5" stroke-width="1.8" stroke-linecap="round" opacity="0.6"/>
+        <line x1="3" y1="14" x2="9" y2="14" stroke="#5DCAA5" stroke-width="1.4" stroke-linecap="round" opacity="0.35"/>
+        <line x1="3" y1="18" x2="10" y2="18" stroke="#5DCAA5" stroke-width="1.1" stroke-linecap="round" opacity="0.18"/>
+        <polyline points="10,18 13,18 16,9 19,27 22,12 25,20 26,16 27,16" fill="none" stroke="#5DCAA5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="16" cy="9" r="2" fill="#5DCAA5"/>
+        <circle cx="25" cy="20" r="2" fill="#1D9E75"/>
+      </svg>
+      <span class="nav-wordmark">polar<span class="dot">.</span><span class="is">is</span></span>
+    </div>
+    <div class="nav-links">
+      <a href="#">features</a>
+      <a href="#">pricing</a>
+      <a href="#">coaches</a>
+      <a class="nav-cta" href="#">get started</a>
+    </div>
+  </nav>
+
+  <div class="hero">
+    <div class="hero-badge"><div class="hero-badge-dot"></div>polar flow companion</div>
+    <h1>Your training data. <em>Finally</em> clear.</h1>
+    <p>polar.is simplifies your Polar device data into one beautiful daily view — sleep, recovery, load and trends at a glance.</p>
+    <div class="hero-actions">
+      <a href="#" class="btn-primary">connect your Polar →</a>
+      <a href="#" class="btn-ghost">see a demo <i class="ti ti-player-play" style="font-size:13px"></i></a>
+    </div>
+
+    <div class="hero-screen">
+      <div class="screen-bar">
+        <span class="screen-title">polar<span style="color:#5DCAA5">.</span><span style="opacity:0.35">is</span></span>
+        <span class="screen-date">Tuesday, 8 May</span>
+      </div>
+      <div class="readiness">
+        <div class="readiness-label">today's readiness</div>
+        <div class="readiness-title">Ready to train</div>
+        <div class="readiness-sub">HRV +8% · sleep score 81 · load nominal</div>
+        <div class="pulse-line">
+          <svg width="100%" height="44" viewBox="0 0 580 44">
+            <polyline points="0,30 60,30 100,8 130,40 160,14 190,26 220,10 310,10 370,20 460,20 520,16 580,16" fill="none" stroke="#5DCAA5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="100" cy="8" r="4" fill="#5DCAA5"/>
+            <circle cx="160" cy="14" r="4" fill="#1D9E75"/>
+          </svg>
+        </div>
+      </div>
+      <div class="metrics">
+        <div class="metric"><div class="metric-dot" style="background:#5DCAA5"></div><div class="metric-val">62</div><div class="metric-lbl">HRV ms</div></div>
+        <div class="metric"><div class="metric-dot" style="background:#378ADD"></div><div class="metric-val">7h 20m</div><div class="metric-lbl">sleep</div></div>
+        <div class="metric"><div class="metric-dot" style="background:#EF9F27"></div><div class="metric-val">412</div><div class="metric-lbl">load</div></div>
+      </div>
+      <div class="activity"><div><div class="activity-name">Morning run</div><div class="activity-meta">8.4 km · 42 min · Mon</div></div><span class="zone-badge z1">zone 1</span></div>
+      <div class="activity"><div><div class="activity-name">Interval session</div><div class="activity-meta">6.1 km · 38 min · Sat</div></div><span class="zone-badge z3">zone 3</span></div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="features">
+    <div class="section-label">why polar.is</div>
+    <h2>Built for athletes who care about their numbers</h2>
+    <p class="features-sub">Polar Flow shows you everything. polar.is shows you what matters.</p>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="feature-icon"><i class="ti ti-chart-line" aria-hidden="true"></i></div>
+        <div class="feature-title">30-day trend view</div>
+        <div class="feature-desc">HRV, sleep and load over time on one screen. Spot patterns Polar Flow buries in menus.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon"><i class="ti ti-heart-rate-monitor" aria-hidden="true"></i></div>
+        <div class="feature-title">Zone clarity</div>
+        <div class="feature-desc">Every session tagged zone 1 or zone 3. See your polarised training balance at a glance.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon"><i class="ti ti-moon" aria-hidden="true"></i></div>
+        <div class="feature-title">Sleep × recovery</div>
+        <div class="feature-desc">Nightly recharge and HRV correlated automatically. Know if you should push or rest.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon"><i class="ti ti-users" aria-hidden="true"></i></div>
+        <div class="feature-title">Coach dashboard</div>
+        <div class="feature-desc">Monitor all your athletes in one view. Shareable readiness links. No extra accounts needed.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pricing">
+    <div class="section-label">pricing</div>
+    <h2>Simple, honest pricing</h2>
+    <p class="pricing-sub">Free to try. Upgrade when it earns it.</p>
+    <div class="plan-grid">
+      <div class="plan">
+        <div class="plan-name">Free</div>
+        <div class="plan-price">£0 <span>/mo</span></div>
+        <div class="plan-desc">Last 7 days of data. Great for getting started.</div>
+        <div class="plan-feature"><span class="plan-feature-check">✓</span> Daily readiness card</div>
+        <div class="plan-feature"><span class="plan-feature-check">✓</span> 3 key metrics</div>
+        <div class="plan-feature"><span class="plan-feature-check">✓</span> Zone tagging</div>
+      </div>
+      <div class="plan pro">
+        <div class="plan-badge">most popular</div>
+        <div class="plan-name">Pro</div>
+        <div class="plan-price">£4.99 <span>/mo</span></div>
+        <div class="plan-desc">Full history, trends, coach tools and data export.</div>
+        <div class="plan-feature"><span class="plan-feature-check">✓</span> Full training history</div>
+        <div class="plan-feature"><span class="plan-feature-check">✓</span> 30/90 day trends</div>
+        <div class="plan-feature"><span class="plan-feature-check">✓</span> HRV correlation</div>
+        <div class="plan-feature"><span class="plan-feature-check">✓</span> Coach dashboard</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span class="footer-logo">polar<span class="dot">.</span><span class="is">is</span></span>
+    <span class="footer-copy">not affiliated with Polar Electro Oy · polaris.app</span>
+  </div>
+</div>

@@ -1,0 +1,18 @@
+{
+  "name": "polaris",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "dev": "wrangler pages dev . --kv POLAR_SESSIONS --port 3001",
+    "start": "wrangler pages dev . --kv POLAR_SESSIONS --port 3001",
+    "deploy": "wrangler pages deploy . --project-name=polaris --branch=main",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "devDependencies": {
+    "wrangler": "^4.86.0"
+  }
+}

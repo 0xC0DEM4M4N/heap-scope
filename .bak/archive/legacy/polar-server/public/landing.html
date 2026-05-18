@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>polar.is — Your training data. Finally clear.</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['DM Sans', 'sans-serif'],
+          serif: ['Playfair Display', 'serif'],
+        },
+        colors: {
+          mint: '#5DCAA5',
+          'mint-dim': 'rgba(93,202,165,0.1)',
+          'mint-border': 'rgba(93,202,165,0.3)',
+          dark: '#0c0c14',
+          surface: '#13131e',
+          'surface-border': 'rgba(255,255,255,0.07)',
+        }
+      }
+    }
+  }
+</script>
+<style>
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #0c0c14;
+    color: #fff;
+  }
+  .hero-screen {
+    background: #13131e;
+    border: 0.5px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    padding: 20px;
+  }
+  .readiness {
+    background: #0f1f1a;
+    border: 0.5px solid rgba(93,202,165,0.2);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .metric {
+    background: #13131e;
+    border: 0.5px solid rgba(255,255,255,0.07);
+    border-radius: 10px;
+    padding: 10px;
+    text-align: center;
+  }
+  .activity-row {
+    background: #13131e;
+    border: 0.5px solid rgba(255,255,255,0.07);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .feature-card {
+    background: #13131e;
+    border: 0.5px solid rgba(255,255,255,0.07);
+    border-radius: 14px;
+    padding: 20px;
+  }
+  .feature-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: rgba(93,202,165,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 14px;
+    font-size: 18px;
+    color: #5DCAA5;
+  }
+  .zone-badge {
+    font-size: 10px;
+    font-weight: 500;
+    padding: 3px 8px;
+    border-radius: 10px;
+  }
+  .z1 { background: rgba(15,110,86,0.4); color: #5DCAA5; }
+  .z3 { background: rgba(113,43,19,0.5); color: #F5C4B3; }
+</style>
+</head>
+<body class="min-h-screen">
+
+  <div class="max-w-[680px] mx-auto">
+    <!-- NAV -->
+    <nav class="flex justify-between items-center px-8 py-5 border-b border-white/[0.08]">
+      <div class="flex items-center gap-2.5">
+        <svg width="28" height="28" viewBox="0 0 28 28">
+          <rect width="28" height="28" rx="6" fill="#0f0f1a"/>
+          <line x1="3" y1="10" x2="11" y2="10" stroke="#5DCAA5" stroke-width="1.8" stroke-linecap="round" opacity="0.6"/>
+          <line x1="3" y1="14" x2="9" y2="14" stroke="#5DCAA5" stroke-width="1.4" stroke-linecap="round" opacity="0.35"/>
+          <line x1="3" y1="18" x2="10" y2="18" stroke="#5DCAA5" stroke-width="1.1" stroke-linecap="round" opacity="0.18"/>
+          <polyline points="10,18 13,18 16,9 19,27 22,12 25,20 26,16 27,16" fill="none" stroke="#5DCAA5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="16" cy="9" r="2" fill="#5DCAA5"/>
+          <circle cx="25" cy="20" r="2" fill="#1D9E75"/>
+        </svg>
+        <span class="font-serif text-xl font-bold text-white tracking-tight">
+          polar<span class="text-mint">.</span><span class="text-white/35">is</span>
+        </span>
+      </div>
+      <div class="flex gap-6 items-center">
+        <a href="#features" class="text-[13px] text-white/50 hover:text-white transition-colors no-underline">features</a>
+        <a href="/dashboard" class="text-[13px] text-white/50 hover:text-white transition-colors no-underline">dashboard</a>
+        <a href="/dashboard" class="bg-mint text-dark text-[13px] font-medium px-[18px] py-2 rounded-full no-underline">get started</a>
+      </div>
+    </nav>
+
+    <!-- HERO -->
+    <div class="px-8 pt-[60px] pb-12 relative">
+      <div class="inline-flex items-center gap-1.5 bg-mint-dim border border-mint-border text-mint text-[11px] font-medium px-3 py-[5px] rounded-full mb-6 tracking-wider uppercase">
+        <div class="w-1.5 h-1.5 rounded-full bg-mint"></div>
+        polar flow companion
+      </div>
+      <h1 class="font-serif text-5xl font-bold leading-[1.1] tracking-tight mb-5 max-w-[520px]">
+        Your training data. <em class="text-mint not-italic">Finally</em> clear.
+      </h1>
+      <p class="text-base text-white/55 leading-relaxed max-w-[420px] mb-8 font-light">
+        polar.is simplifies your Polar device data into one beautiful daily view — sleep, recovery, load and trends at a glance.
+      </p>
+      <div class="flex gap-3 items-center mb-12">
+        <a href="/dashboard" class="bg-mint text-dark text-sm font-medium px-6 py-3 rounded-full no-underline">connect your Polar →</a>
+        <a href="/dashboard" class="text-white/60 text-sm flex items-center gap-1.5 no-underline hover:text-white transition-colors">see a demo</a>
+      </div>
+
+      <!-- HERO SCREEN MOCKUP -->
+      <div class="hero-screen">
+        <div class="flex justify-between items-center mb-4">
+          <span class="font-serif text-[15px] text-white">polar<span class="text-mint">.</span><span class="opacity-35">is</span></span>
+          <span class="text-[11px] text-white/35">Tuesday, 8 May</span>
+        </div>
+        <div class="readiness">
+          <div class="text-[10px] text-mint tracking-widest uppercase mb-1.5">today's readiness</div>
+          <div class="text-xl font-medium text-white mb-0.5">Ready to train</div>
+          <div class="text-[11px] text-white/40">HRV +8% · sleep score 81 · load nominal</div>
+          <div class="mt-3.5">
+            <svg width="100%" height="44" viewBox="0 0 580 44">
+              <polyline points="0,30 60,30 100,8 130,40 160,14 190,26 220,10 310,10 370,20 460,20 520,16 580,16" fill="none" stroke="#5DCAA5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="100" cy="8" r="4" fill="#5DCAA5"/>
+              <circle cx="160" cy="14" r="4" fill="#1D9E75"/>
+            </svg>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 mb-3">
+          <div class="metric">
+            <div class="w-[5px] h-[5px] rounded-full bg-mint mx-auto mb-1.5"></div>
+            <div class="text-lg font-medium text-white">62</div>
+            <div class="text-[10px] text-white/35 mt-0.5">HRV ms</div>
+          </div>
+          <div class="metric">
+            <div class="w-[5px] h-[5px] rounded-full bg-[#378ADD] mx-auto mb-1.5"></div>
+            <div class="text-lg font-medium text-white">7h 20m</div>
+            <div class="text-[10px] text-white/35 mt-0.5">sleep</div>
+          </div>
+          <div class="metric">
+            <div class="w-[5px] h-[5px] rounded-full bg-[#EF9F27] mx-auto mb-1.5"></div>
+            <div class="text-lg font-medium text-white">412</div>
+            <div class="text-[10px] text-white/35 mt-0.5">load</div>
+          </div>
+        </div>
+        <div class="activity-row">
+          <div>
+            <div class="text-xs text-white mb-0.5">Morning run</div>
+            <div class="text-[10px] text-white/35">8.4 km · 42 min · Mon</div>
+          </div>
+          <span class="zone-badge z1">zone 1</span>
+        </div>
+        <div class="activity-row">
+          <div>
+            <div class="text-xs text-white mb-0.5">Interval session</div>
+            <div class="text-[10px] text-white/35">6.1 km · 38 min · Sat</div>
+          </div>
+          <span class="zone-badge z3">zone 3</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- DIVIDER -->
+    <div class="h-[0.5px] bg-white/[0.06] mx-8"></div>
+
+    <!-- FEATURES -->
+    <div id="features" class="px-8 py-12">
+      <div class="text-[10px] text-mint tracking-widest uppercase mb-4">why polar.is</div>
+      <h2 class="font-serif text-[32px] font-bold leading-[1.15] mb-3 tracking-tight">Built for athletes who care about their numbers</h2>
+      <p class="text-sm text-white/45 leading-relaxed mb-9 font-light">Polar Flow shows you everything. polar.is shows you what matters.</p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="feature-card">
+          <div class="feature-icon">📈</div>
+          <div class="text-sm font-medium text-white mb-1.5">30-day trend view</div>
+          <div class="text-xs text-white/40 leading-relaxed">HRV, sleep and load over time on one screen. Spot patterns Polar Flow buries in menus.</div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">❤️</div>
+          <div class="text-sm font-medium text-white mb-1.5">Zone clarity</div>
+          <div class="text-xs text-white/40 leading-relaxed">Every session tagged zone 1 or zone 3. See your polarised training balance at a glance.</div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🌙</div>
+          <div class="text-sm font-medium text-white mb-1.5">Sleep × recovery</div>
+          <div class="text-xs text-white/40 leading-relaxed">Nightly recharge and HRV correlated automatically. Know if you should push or rest.</div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">👥</div>
+          <div class="text-sm font-medium text-white mb-1.5">Coach dashboard</div>
+          <div class="text-xs text-white/40 leading-relaxed">Monitor all your athletes in one view. Shareable readiness links. No extra accounts needed.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="px-8 py-8 flex justify-between items-center">
+      <span class="font-serif text-base text-white/30">
+        polar<span class="text-mint/50">.</span><span class="opacity-40">is</span>
+      </span>
+      <span class="text-[11px] text-white/20">not affiliated with Polar Electro Oy · polaris.app</span>
+    </div>
+  </div>
+
+</body>
+</html>
